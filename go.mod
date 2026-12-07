@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/goichi-dev/goichi v0.6.2
+	github.com/goichi-dev/goichi v0.7.0
 	github.com/valyala/fasthttp v1.81.0
 	google.golang.org/grpc v1.85.0
 )
