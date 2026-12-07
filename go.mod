@@ -4,8 +4,8 @@ go 1.26.0
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/goichi-dev/goichi v0.6.1
-	github.com/valyala/fasthttp v1.80.0
+	github.com/goichi-dev/goichi v0.6.2
+	github.com/valyala/fasthttp v1.81.0
 	google.golang.org/grpc v1.85.0
 )
 
@@ -16,7 +16,7 @@ require (
 	github.com/fasthttp/websocket v1.5.12 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect
-	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
