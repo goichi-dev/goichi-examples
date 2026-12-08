@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use goichi::middleware::{Compress, RateLimit, Timeout};
 use goichi::sse::SseEvent;
 use goichi::{App, Context, Cookie, Response, Result, StatusCode};
 
@@ -70,6 +71,9 @@ async fn events(c: Context) -> Result<Response> {
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     let mut app = App::new();
+    app.wrap(RateLimit::new(120, Duration::from_secs(60)))
+        .wrap(Timeout::new(Duration::from_secs(10)))
+        .wrap(Compress::new());
     app.post("/login", login)
         .get("/me", me)
         .post("/logout", logout)
