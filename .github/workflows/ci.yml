@@ -70,3 +70,35 @@ jobs:
         with:
           version: latest
           install-go: false
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: no path or git dependency
+        run: |
+          if grep -nE '(path|git)[[:space:]]*=' Cargo.toml; then
+            echo "Cargo.toml has a path or git dependency; examples must build against a version on crates.io."
+            exit 1
+          fi
+
+      - name: rustfmt
+        run: cargo fmt --all --check
+
+      - name: clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: build
+        run: cargo build --all-targets --locked

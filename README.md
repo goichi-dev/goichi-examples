@@ -15,7 +15,8 @@ goichi-examples/
 ├── mqtt/         embedded MQTT broker, publish from REST
 ├── mcp/          MCP tools, resources and prompts for AI agents
 ├── proxy/        reverse proxy: HTTP load balancing, WebSocket and TCP/database
-└── full/         every protocol above in one process
+├── full/         every protocol above in one process
+└── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
 ```
 
 ## Requirements
@@ -157,3 +158,38 @@ Demo credentials are `admin` / `password`. Send the token as
 ## License
 
 MIT — see [LICENSE](LICENSE). Same as the framework.
+
+## Rust
+
+[`rust/`](rust) holds examples for [goichi-rs](https://github.com/goichi-dev/goichi-rs),
+the experimental Rust framework built on hyper and tokio. It is one Cargo package
+that depends on the published crate ([`goichi` on crates.io](https://crates.io/crates/goichi),
+reference on [docs.rs](https://docs.rs/goichi)), one binary per example. Rust 1.89
+or later:
+
+```bash
+cd rust
+cargo run --bin hello
+```
+
+| Example | Endpoints | Try it |
+|---|---|---|
+| `hello` | `/hello/:name`, `POST /users`, `/files/*path`, `/boom` | `curl 127.0.0.1:8080/hello/world` |
+| `middleware` | `/api/me`, `/api/health`, `/api/v2/me` | `curl 127.0.0.1:8080/api/health` |
+| `auth` | `POST /login`, `/me` (JWT) | `curl -X POST 127.0.0.1:8080/login -d '{"user":"ann"}'` |
+| `docs` | `/users/:id`, `POST /users`, `/health`, OpenAPI at `/docs` | open `http://127.0.0.1:8080/docs` |
+| `web` | cookies (`POST /login`, `/me`, `POST /logout`), files (`/static/*path`, `/download`), redirects (`/continue?next=`, `/docs`), server-sent events (`/events`, page at `/`) | `curl -N 127.0.0.1:8080/events` |
+| `ws` | `/token`, WebSocket at `/echo` | get a token, then connect to `ws://127.0.0.1:8080/echo` |
+| `graphql` | `/graphql` | `curl -X POST 127.0.0.1:8080/graphql -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"query":"{ hello(name: \"ann\") }"}'` |
+| `grpc` | gRPC `Echo` service on `:8080` | `grpcurl -plaintext -proto rust/src/bin/grpc/echo.proto 127.0.0.1:8080 list` |
+| `mcp` | MCP over streamable HTTP at `/mcp` | point an MCP client at `http://127.0.0.1:8080/mcp` |
+| `mqtt` | broker on `127.0.0.1:1883`, `POST /alerts/:room` | connect with a JWT as the MQTT password, subscribe to `alerts/#`, then `POST /alerts/kitchen` with `Authorization: Bearer <JWT>` |
+
+Every example listens on `127.0.0.1:8080`, like the Go ones. `graphql`, `grpc`,
+`mcp` and `mqtt` require a JWT signed with the demo secret; every example uses
+the same one, so take a token from `ws` (`curl 127.0.0.1:8080/token`) or `auth`
+and keep it in `$TOKEN` for the others. The demo secret in the source is a
+placeholder: use your own key in a real service.
+
+As with `replace` in `go.mod`, CI rejects a `path` or `git` dependency in
+`rust/Cargo.toml`, so the examples always build against a version on crates.io.

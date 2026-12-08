@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>goichi events</title>
+<pre id="log"></pre>
+<script>
+  const log = document.getElementById("log");
+  const events = new EventSource("/events");
+  events.addEventListener("tick", (e) => { log.textContent += e.data + "\n"; });
+</script>
+</html>
