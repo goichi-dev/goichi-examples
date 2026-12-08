@@ -56,3 +56,6 @@ desktop.ini
 
 # Dependencies
 /vendor/
+
+# Rust build output
+/rust/target/
