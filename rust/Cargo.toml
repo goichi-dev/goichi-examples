@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 async-graphql = "7.2.1"
-goichi = { version = "0.0.3", features = ["graphql", "grpc", "mcp", "mqtt"] }
+goichi = { version = "0.0.5", features = ["graphql", "grpc", "mcp", "mqtt"] }
 prost = "0.14.6"
 rmcp = { version = "3.12.1", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
 schemars = "1.2.3"
