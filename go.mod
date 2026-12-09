@@ -3,7 +3,7 @@ module github.com/goichi-dev/goichi-examples
 go 1.26.0
 
 require (
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	github.com/goichi-dev/goichi v0.9.1
 	github.com/valyala/fasthttp v1.81.0
 	google.golang.org/grpc v1.85.0
