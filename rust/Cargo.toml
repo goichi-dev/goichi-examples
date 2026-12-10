@@ -8,11 +8,13 @@ publish = false
 
 [dependencies]
 async-graphql = "7.2.1"
-goichi = { version = "0.0.7", features = ["graphql", "grpc", "mcp", "mqtt"] }
+buffa = "0.9.2"
+connectrpc = { version = "0.9.1", default-features = false, features = ["gzip", "json"] }
+goichi = { version = "0.0.8", features = ["connect", "graphql", "grpc", "mcp", "mqtt", "proxy-tls"] }
 prost = "0.14.6"
 rmcp = { version = "3.12.1", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
 schemars = "1.2.3"
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
 tonic = "0.14.9"
