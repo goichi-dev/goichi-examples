@@ -25,10 +25,6 @@ func main() {
 	app.Use(middleware.Logger())
 	app.Use(middleware.Recover())
 
-	// Interceptors registered here apply to the gRPC server below.
-	app.UseGRPCUnary(middleware.GRPCRecover(), middleware.GRPCLogger())
-	app.UseGRPCStream(middleware.GRPCStreamRecover(), middleware.GRPCStreamLogger())
-
 	// 1. Classic gRPC. Register your generated services inside RegisterFunc.
 	grpcSrv := grpc.NewGRPCServer(grpc.GRPCConfig{
 		ProtocolConfig: protocol.ProtocolConfig{Enabled: true, Port: 8080},
@@ -39,6 +35,9 @@ func main() {
 		reflection.Register(s)
 		log.Println("[gRPC] health + reflection registered")
 	}
+	// The server recovers panics itself; interceptors run after it and the JWT check.
+	grpcSrv.UseUnary(grpc.Logger())
+	grpcSrv.UseStream(grpc.StreamLogger())
 	app.RegisterProtocol(grpcSrv)
 
 	// 2. ConnectRPC over plain HTTP — mount generated handlers by path.
