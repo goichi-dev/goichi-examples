@@ -22,14 +22,12 @@ func main() {
 
 	broker := mqtt.NewMQTTBroker(mqtt.MQTTConfig{
 		ProtocolConfig: protocol.ProtocolConfig{Enabled: true, Port: 1883},
-		AllowAnonymous: true,
 		KeepAlive:      60,
 		MaxConnections: 5000,
 	})
 	app.RegisterProtocol(broker)
 
-	// MQTTBroker.Subscribe is currently a no-op in the framework — the broker
-	// cannot observe its own traffic yet. Watch topics with a real client:
+	// Watch topics with a real client:
 	//
 	//	mosquitto_sub -h 127.0.0.1 -t 'sensors/#' -t 'status/#' -v
 

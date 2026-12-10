@@ -189,9 +189,12 @@ Demo credentials are `admin` / `password`. Send the token as
   standard MQTT client can connect. The other HTTP-based protocols share `:8080`
   via cmux. `MQTTBroker.Subscribe` lets the broker observe its own traffic
   server-side (with `+` and `#` wildcards); a real client such as
-  `mosquitto_sub` is still the easiest way to watch topics by hand.
+  `mosquitto_sub` is still the easiest way to watch topics by hand. With no auth
+  configured the broker accepts clients only from this machine; set
+  `AllowAnonymous: true` to let others in without a token.
 - **MCP** always opens its own listener, which is why it sits on `:8085` even in
-  the multiplexed `full` example.
+  the multiplexed `full` example. Without auth it, too, serves only clients on
+  this machine.
 - **gRPC in `full`** registers no services on purpose, so a call there answers
   `Unimplemented`. The `grpc` example registers health and reflection, which is
   what makes `grpcurl` and health checks work.

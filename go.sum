@@ -16,8 +16,8 @@ github.com/go-viper/mapstructure/v2 v2.5.0 h1:vM5IJoUAy3d7zRSVtIwQgBj7BiWtMPfmPE
 github.com/go-viper/mapstructure/v2 v2.5.0/go.mod h1:oJDH3BJKyqBA2TXFhDsKDGDTlndYOZ6rGS0BRZIxGhM=
 github.com/goccy/go-json v0.12.0 h1:pD+oWouAiz4yruwXIt/iT+lOMeyhr1aTtxzaMP/RgVI=
 github.com/goccy/go-json v0.12.0/go.mod h1:3NdmfEkZlB7YI5UFw/qdFKq8XN1aiWR0YyRPWZNQltY=
-github.com/goichi-dev/goichi v0.12.0 h1:adwfN8nW2PE1RaohcegH4VvAJB8GGDZO2zU7EF4onJA=
-github.com/goichi-dev/goichi v0.12.0/go.mod h1:ngDNkAp+73gHW0CW1iz2U2J3Q2Wh7+gFkk3NrqM8tWY=
+github.com/goichi-dev/goichi v0.13.0 h1:8Ixj3Sg8DRyKlhp0dSQQqeFIt/czfTE3G0V2Raw8wyw=
+github.com/goichi-dev/goichi v0.13.0/go.mod h1:ngDNkAp+73gHW0CW1iz2U2J3Q2Wh7+gFkk3NrqM8tWY=
 github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
 github.com/golang-jwt/jwt/v5 v5.4.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
