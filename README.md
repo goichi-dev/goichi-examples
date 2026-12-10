@@ -239,11 +239,13 @@ cargo run --bin hello
 | `ws` | `/token`, WebSocket at `/echo` | get a token, then connect to `ws://127.0.0.1:8080/echo` |
 | `graphql` | `/graphql` | `curl -X POST 127.0.0.1:8080/graphql -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"query":"{ hello(name: \"ann\") }"}'` |
 | `grpc` | gRPC `Echo` service on `:8080` | `grpcurl -plaintext -proto rust/src/bin/grpc/echo.proto 127.0.0.1:8080 list` |
+| `connect` | ConnectRPC `Echo` service at `/echo.Echo/Say` (Connect, gRPC, gRPC-Web) | `curl -X POST 127.0.0.1:8080/echo.Echo/Say -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"text":"hi"}'` |
 | `mcp` | MCP over streamable HTTP at `/mcp` | point an MCP client at `http://127.0.0.1:8080/mcp` |
-| `mqtt` | broker on `127.0.0.1:1883`, `POST /alerts/:room` | connect with a JWT as the MQTT password, subscribe to `alerts/#`, then `POST /alerts/kitchen` with `Authorization: Bearer <JWT>` |
+| `proxy` | `/github/*` proxied to the HTTPS upstream `https://api.github.com` | `curl 127.0.0.1:8080/github/zen` |
+| `mqtt` | broker on `127.0.0.1:1883` (MQTT 5 on `:1884`), `POST /alerts/:room` | connect with a JWT as the MQTT password, subscribe to `alerts/#`, then `POST /alerts/kitchen` with `Authorization: Bearer <JWT>` |
 
 Every example listens on `127.0.0.1:8080`, like the Go ones. `graphql`, `grpc`,
-`mcp` and `mqtt` require a JWT signed with the demo secret; every example uses
+`connect`, `mcp` and `mqtt` require a JWT signed with the demo secret; every example uses
 the same one, so take a token from `ws` (`curl 127.0.0.1:8080/token`) or `auth`
 and keep it in `$TOKEN` for the others. The demo secret in the source is a
 placeholder: use your own key in a real service.
