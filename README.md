@@ -66,23 +66,35 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `graphql` | `/graphql`, `/graphql/playground` | `curl -X POST 127.0.0.1:8080/graphql -d '{"query":"{ping}"}'` |
 | `grpc` | gRPC + ConnectRPC on `:8080` | `grpcurl -plaintext 127.0.0.1:8080 list` |
 | `mqtt` | broker on `:1883`, `POST /publish`, `GET /mqtt/stats` | `mosquitto_sub -h 127.0.0.1 -t 'sensors/#' -v` |
-| `mcp` | JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | see [MCP](#mcp) below |
+| `mcp` | Streamable HTTP at `/mcp`, JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | `claude mcp add --transport http goichi http://127.0.0.1:8080/mcp` |
 | `proxy` | `/single`, `/balanced`, `/failover`, `/tenant`, `/ws`, `/proxy/stats`; TCP on `:9300` | `curl 127.0.0.1:8080/balanced/x` twice and watch the backend change |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
 ## MCP
 
-MCP is **not HTTP** — it is newline-delimited JSON-RPC over a raw TCP socket, so
-`curl` cannot talk to it. Use any TCP client:
+The `mcp` example serves its tools over MCP's Streamable HTTP at
+`http://127.0.0.1:8080/mcp`, so any MCP client can use them. Add it to Claude Code:
+
+```bash
+claude mcp add --transport http goichi http://127.0.0.1:8080/mcp
+```
+
+Then ask Claude to call the `echo` or `get_status` tool. `curl` works too; the
+body must be JSON:
+
+```bash
+curl -X POST 127.0.0.1:8080/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"echo","arguments":{"message":"hi"}}}'
+```
+
+Without auth the endpoint answers only this machine, and a browser page is let in
+only from a local `Origin`. The same tools are also served as newline-delimited
+JSON-RPC over raw TCP on `:8085`, for clients that speak that:
 
 ```bash
 printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n' | nc 127.0.0.1 8085
 ```
-
-Supported methods: `initialize`, `tools/list`, `tools/call`, `resources/list`,
-`prompts/list`. Send one request per line and read one response line back — the
-socket stays open for the whole session.
 
 ## Reverse proxy
 
@@ -192,8 +204,9 @@ Demo credentials are `admin` / `password`. Send the token as
   `mosquitto_sub` is still the easiest way to watch topics by hand. With no auth
   configured the broker accepts clients only from this machine; set
   `AllowAnonymous: true` to let others in without a token.
-- **MCP** always opens its own listener, which is why it sits on `:8085` even in
-  the multiplexed `full` example. Without auth it, too, serves only clients on
+- **MCP over raw TCP** always opens its own listener, which is why it sits on
+  `:8085` even in the multiplexed `full` example; MCP over HTTP (`mcp` example)
+  shares the main port. Without auth it, too, serves only clients on
   this machine.
 - **gRPC in `full`** registers no services on purpose, so a call there answers
   `Unimplemented`. The `grpc` example registers health and reflection, which is

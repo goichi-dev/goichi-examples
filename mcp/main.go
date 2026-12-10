@@ -13,11 +13,11 @@ import (
 )
 
 func main() {
-	// MCP speaks newline-delimited JSON-RPC over a raw TCP socket — not HTTP —
-	// and always opens its own listener, so it gets its own port even when the
-	// rest of the app is multiplexed.
+	// The same tools are served two ways: over MCP's Streamable HTTP at /mcp on
+	// the main port (what Claude Code and other MCP clients connect to), and as
+	// newline-delimited JSON-RPC over raw TCP on its own port.
 	app := goichi.New(goichi.Config{
-		Server: goichi.ServerConfig{AppName: "MCPExample"},
+		Server: goichi.ServerConfig{AppName: "MCPExample", EnablePortMultiplexing: true},
 	})
 	app.Use(middleware.Logger())
 	app.Use(middleware.Recover())
@@ -78,6 +78,7 @@ func main() {
 	})
 
 	app.RegisterProtocol(mcpSrv)
+	app.RegisterProtocol(mcp.NewHTTPServer(mcpSrv, mcp.HTTPConfig{Enabled: true, Path: "/mcp"}))
 
 	app.GET("/mcp/tools", func(c *goichi.Context) error {
 		names := make([]string, 0, len(mcpSrv.GetTools()))
@@ -87,7 +88,8 @@ func main() {
 		return c.Ok(names)
 	}).Summary("List registered MCP tools").Tags("MCP")
 
-	log.Println("MCP example -> tcp://127.0.0.1:8085 (JSON-RPC, one request per line)")
+	log.Println("MCP example -> http://127.0.0.1:8080/mcp (Streamable HTTP)")
+	log.Println("MCP raw TCP -> tcp://127.0.0.1:8085 (JSON-RPC, one request per line)")
 	log.Println("REST helper -> http://127.0.0.1:8080/mcp/tools")
 	if err := app.ListenGraceful("127.0.0.1:8080"); err != nil {
 		log.Fatalf("server failed: %v", err)
