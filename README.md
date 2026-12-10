@@ -15,6 +15,7 @@ goichi-examples/
 ├── mqtt/         embedded MQTT broker, publish from REST
 ├── mcp/          MCP tools, resources and prompts for AI agents
 ├── proxy/        reverse proxy: HTTP load balancing, WebSocket and TCP/database
+├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
 ```
@@ -50,6 +51,7 @@ go run ./grpc
 go run ./mqtt
 go run ./mcp
 go run ./proxy
+go run ./web
 go run ./full
 ```
 
@@ -66,6 +68,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `mqtt` | broker on `:1883`, `POST /publish`, `GET /mqtt/stats` | `mosquitto_sub -h 127.0.0.1 -t 'sensors/#' -v` |
 | `mcp` | JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | see [MCP](#mcp) below |
 | `proxy` | `/single`, `/balanced`, `/failover`, `/tenant`, `/ws`, `/proxy/stats`; TCP on `:9300` | `curl 127.0.0.1:8080/balanced/x` twice and watch the backend change |
+| `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
 ## MCP
@@ -122,6 +125,44 @@ hooks work on **byte chunks, not messages** — a chunk boundary is not a protoc
 boundary, so a hook that needs whole packets must buffer them itself. It also
 performs **no authentication**: the upstream service authenticates, and
 `OnConnect` is where connection-level policy such as an IP allow-list belongs.
+
+## Web
+
+The `web` example is a small browser app built from what goichi v0.8 to v0.11
+added, behind `Logger` (JSON lines through `slog`), `NewPrometheus`,
+`RequestID`, `CSRF` and `ETag`. Open `http://127.0.0.1:8080/` to sign in, upload
+a file and watch the server-sent events, or use curl:
+
+```bash
+# sign in with a form: Bind fills and validates it, the session is a cookie,
+# and ?next= is followed only to a path on this site
+curl -c jar -X POST -d 'username=alice&password=password1' '127.0.0.1:8080/login?next=/me'
+curl -b jar 127.0.0.1:8080/me
+
+# a multipart upload bound to a *multipart.FileHeader, downloaded as an attachment
+curl -b jar -F title=notes -F file=@README.md 127.0.0.1:8080/upload
+curl -OJ 127.0.0.1:8080/files/<id>
+
+# a cross-site POST is refused by CSRF
+curl -i -b jar -X POST -H 'Sec-Fetch-Site: cross-site' 127.0.0.1:8080/logout
+
+# server-sent events, one tick a second
+curl -N 127.0.0.1:8080/events
+
+# Timeout answers 503 after a second and cancels the handler's context
+curl -i '127.0.0.1:8080/slow?ms=3000'
+
+# 127.0.0.1 is a trusted proxy here, so ClientIP takes X-Forwarded-For
+curl -H 'X-Forwarded-For: 203.0.113.9' 127.0.0.1:8080/whoami
+
+# metrics need an API key, the admin page Basic auth
+curl -H 'X-API-Key: dev-metrics-key' 127.0.0.1:8080/metrics
+curl -u admin:dev-admin-password 127.0.0.1:8080/admin/stats
+```
+
+`METRICS_KEY` and `ADMIN_PASSWORD` replace the dev-only defaults. The profiles
+at `/debug/pprof/` answer only requests from this machine. Uploads go to a
+temporary directory that is removed when the server stops.
 
 ## Auth
 
