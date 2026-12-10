@@ -983,9 +983,9 @@ dependencies = [
 
 [[package]]
 name = "goichi"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b09ed5af8e8cca371bfbd35c759ca28d2e63e2118f0e3cc4e2ccc1efe77bec1"
+checksum = "771cf8d3da641bcee64f44904a7f446d127383ac3445901d33c6bb192eef97cf"
 dependencies = [
  "async-graphql",
  "base64 0.23.1",
