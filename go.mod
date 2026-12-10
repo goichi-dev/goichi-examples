@@ -4,9 +4,9 @@ go 1.26.0
 
 require (
 	github.com/coder/websocket v1.8.16
-	github.com/goichi-dev/goichi v0.11.0
-	github.com/valyala/fasthttp v1.81.0
-	google.golang.org/grpc v1.85.0
+	github.com/goichi-dev/goichi v0.12.0
+	github.com/valyala/fasthttp v1.82.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
@@ -22,7 +22,7 @@ require (
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/mochi-mqtt/server/v2 v2.7.9 // indirect
-	github.com/molecule-man/go-brrr v1.3.1 // indirect
+	github.com/molecule-man/go-brrr v1.3.2-0.20261101111244-7f3bd1ff320b // indirect
 	github.com/rs/xid v1.6.0 // indirect
 	github.com/savsgio/gotils v0.0.0-20250924091648-bce9a52d7761 // indirect
 	github.com/soheilhy/cmux v0.1.5 // indirect
@@ -31,7 +31,7 @@ require (
 	github.com/vektah/gqlparser/v2 v2.5.64 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261123191846-1e707ab9fbc2 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
