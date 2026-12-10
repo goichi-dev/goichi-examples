@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>goichi web example</title>
+</head>
+<body>
+<h1>goichi web example</h1>
+
+<h2>Sign in</h2>
+<form method="post" action="/login?next=/me">
+  <input name="username" placeholder="username" required>
+  <input name="password" type="password" placeholder="password" required>
+  <button>Sign in</button>
+</form>
+<form method="post" action="/logout"><button>Sign out</button></form>
+
+<h2>Upload</h2>
+<form method="post" action="/upload" enctype="multipart/form-data">
+  <input name="title" placeholder="title" required>
+  <input name="file" type="file" required>
+  <button>Upload</button>
+</form>
+
+<h2>Server-sent events</h2>
+<pre id="events"></pre>
+<script>
+  const out = document.getElementById("events");
+  const es = new EventSource("/events");
+  es.addEventListener("tick", (e) => { out.textContent = e.data + "\n" + out.textContent; });
+</script>
+</body>
+</html>
