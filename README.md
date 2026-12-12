@@ -140,20 +140,25 @@ performs **no authentication**: the upstream service authenticates, and
 
 ## Web
 
-The `web` example is a small browser app built from what goichi v0.8 to v0.11
+The `web` example is a small browser app built from what goichi v0.8 to v0.17
 added, behind `Logger` (JSON lines through `slog`), `NewPrometheus`,
 `RequestID`, `CSRF` and `ETag`. Open `http://127.0.0.1:8080/` to sign in, upload
 a file and watch the server-sent events, or use curl:
 
 ```bash
-# sign in with a form: Bind fills and validates it, the session is a cookie,
-# and ?next= is followed only to a path on this site
+# sign in with a form: Bind fills and validates it, the session stays on the
+# server with only its ID in a cookie, and ?next= is followed only to a path on
+# this site
 curl -c jar -X POST -d 'username=alice&password=password1' '127.0.0.1:8080/login?next=/me'
 curl -b jar 127.0.0.1:8080/me
 
-# a multipart upload bound to a *multipart.FileHeader, downloaded as an attachment
+# SaveUpload judges the type from the content and picks the stored name itself;
+# the file comes back as an attachment
 curl -b jar -F title=notes -F file=@README.md 127.0.0.1:8080/upload
 curl -OJ 127.0.0.1:8080/files/<id>
+
+# HTML is refused, whatever the client calls it
+echo '<html>' | curl -i -b jar -F title=x -F 'file=@-;filename=a.png;type=image/png' 127.0.0.1:8080/upload
 
 # a cross-site POST is refused by CSRF
 curl -i -b jar -X POST -H 'Sec-Fetch-Site: cross-site' 127.0.0.1:8080/logout
@@ -174,7 +179,9 @@ curl -u admin:dev-admin-password 127.0.0.1:8080/admin/stats
 
 `METRICS_KEY` and `ADMIN_PASSWORD` replace the dev-only defaults. The profiles
 at `/debug/pprof/` answer only requests from this machine. Uploads go to a
-temporary directory that is removed when the server stops.
+temporary directory that is removed when the server stops. Sessions are kept in
+memory; set `REDIS_ADDR=127.0.0.1:6379` to keep them in Redis, where they survive
+a restart.
 
 ## Auth
 

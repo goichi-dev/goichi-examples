@@ -4,27 +4,34 @@ import (
 	"crypto/rand"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"io/fs"
 	"log"
 	"log/slog"
 	"mime/multipart"
 	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/goichi-dev/goichi"
 	"github.com/goichi-dev/goichi/middleware"
 	"github.com/goichi-dev/goichi/middleware/pprof"
+	"github.com/goichi-dev/goichi/session"
+	"github.com/goichi-dev/goichi/session/redisstore"
+	"github.com/redis/go-redis/v9"
 )
 
 //go:embed static
 var staticFiles embed.FS
 
 var (
-	mu       sync.RWMutex
-	sessions = map[string]string{}
-	uploads  = map[string]storedFile{}
+	mu      sync.RWMutex
+	uploads = map[string]storedFile{}
+
+	uploadRules = goichi.UploadRules{
+		MaxSize: 5 << 20,
+		Types:   []string{"image/png", "image/jpeg", "image/webp", "application/pdf", "text/plain"},
+	}
 )
 
 type storedFile struct {
@@ -72,6 +79,7 @@ func main() {
 	app.Use(prom.Middleware())
 	app.Use(middleware.RequestID())
 	app.Use(middleware.CSRF())
+	app.Use(session.New(session.Config{Store: sessionStore()}))
 	app.Use(middleware.ETag())
 	app.EnableHealthCheck("/health")
 
@@ -84,11 +92,9 @@ func main() {
 		if err := c.Bind(&form); err != nil {
 			return c.BadRequest(err.Error())
 		}
-		token := randomID()
-		mu.Lock()
-		sessions[token] = form.Username
-		mu.Unlock()
-		if err := c.SetCookie(goichi.Cookie{Name: "session", Value: token, MaxAge: 3600}); err != nil {
+		s := session.Get(c)
+		s.Regenerate()
+		if err := s.Set("user", form.Username); err != nil {
 			return err
 		}
 		if err := c.Redirect(c.Query("next"), goichi.StatusSeeOther); err != nil {
@@ -106,10 +112,7 @@ func main() {
 	})
 
 	app.POST("/logout", func(c *goichi.Context) error {
-		mu.Lock()
-		delete(sessions, c.Cookie("session"))
-		mu.Unlock()
-		c.ClearCookie("session")
+		session.Get(c).Destroy()
 		return c.Redirect("/", goichi.StatusSeeOther)
 	})
 
@@ -121,11 +124,16 @@ func main() {
 		if err := c.Bind(&form); err != nil {
 			return c.BadRequest(err.Error())
 		}
-		id := randomID()
-		stored := id + filepath.Ext(form.File.Filename)
-		if err := c.SaveFile(form.File, filepath.Join(uploadDir, stored)); err != nil {
+		stored, err := c.SaveUpload(form.File, uploadDir, uploadRules)
+		switch {
+		case errors.Is(err, goichi.ErrUploadTooLarge):
+			return c.Status(goichi.StatusRequestEntityTooLarge).JSON(map[string]string{"error": "file too large"})
+		case errors.Is(err, goichi.ErrUploadType):
+			return c.Status(goichi.StatusUnsupportedMediaType).JSON(map[string]string{"error": "file type not allowed"})
+		case err != nil:
 			return err
 		}
+		id := randomID()
 		mu.Lock()
 		uploads[id] = storedFile{StoredName: stored, OriginalName: form.File.Filename, Title: form.Title}
 		mu.Unlock()
@@ -183,9 +191,8 @@ func main() {
 		mu.RLock()
 		defer mu.RUnlock()
 		return c.Ok(map[string]any{
-			"admin":    c.Get(middleware.BasicAuthUserKey),
-			"sessions": len(sessions),
-			"uploads":  len(uploads),
+			"admin":   c.Get(middleware.BasicAuthUserKey),
+			"uploads": len(uploads),
 		})
 	})
 
@@ -199,11 +206,17 @@ func main() {
 	}
 }
 
+func sessionStore() session.Store {
+	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
+		return redisstore.New(redis.NewClient(&redis.Options{Addr: addr}), redisstore.WithPrefix("web-example:"))
+	}
+	return session.NewMemoryStore()
+}
+
 func currentUser(c *goichi.Context) (string, bool) {
-	mu.RLock()
-	defer mu.RUnlock()
-	user, ok := sessions[c.Cookie("session")]
-	return user, ok
+	var user string
+	ok, err := session.Get(c).Get("user", &user)
+	return user, ok && err == nil
 }
 
 func randomID() string {
