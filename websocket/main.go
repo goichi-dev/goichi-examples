@@ -51,6 +51,19 @@ func main() {
 		return c.Ok(map[string]int{"clients": len(ws.GetConnections())})
 	}).Summary("Broadcast to all WebSocket clients").Tags("WebSocket")
 
+	// A WebSocket on an ordinary route, with its parameters and middleware.
+	app.GET("/rooms/:room", websocket.Handle(func(c *websocket.Conn) error {
+		for {
+			kind, msg, err := c.Read()
+			if err != nil {
+				return err
+			}
+			if err := c.Write(kind, append([]byte(c.Param("room")+": "), msg...)); err != nil {
+				return err
+			}
+		}
+	})).Summary("Echo in a room").Tags("WebSocket")
+
 	app.GET("/clients", func(c *goichi.Context) error {
 		ids := make([]string, 0, len(ws.GetConnections()))
 		for id := range ws.GetConnections() {

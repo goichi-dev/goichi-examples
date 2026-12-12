@@ -62,7 +62,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | Example | Endpoints | Try it |
 |---|---|---|
 | `rest` | `/docs`, `/health`, `/login`, `/api/v1/todos` | `curl -X POST 127.0.0.1:8080/login -d '{"username":"admin","password":"password"}'` |
-| `websocket` | `ws://127.0.0.1:8080/ws`, `POST /broadcast`, `GET /clients` | connect a WS client, then `curl -X POST 127.0.0.1:8080/broadcast -d 'hi'` |
+| `websocket` | `ws://127.0.0.1:8080/ws`, `ws://127.0.0.1:8080/rooms/:room`, `POST /broadcast`, `GET /clients` | connect a WS client, then `curl -X POST 127.0.0.1:8080/broadcast -d 'hi'` |
 | `graphql` | `/graphql`, `/graphql/playground` | `curl -X POST 127.0.0.1:8080/graphql -d '{"query":"{ping}"}'` |
 | `grpc` | gRPC + ConnectRPC on `:8080` | `grpcurl -plaintext 127.0.0.1:8080 list` |
 | `mqtt` | broker on `:1883`, `POST /publish`, `GET /mqtt/stats` | `mosquitto_sub -h 127.0.0.1 -t 'sensors/#' -v` |
