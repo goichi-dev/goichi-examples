@@ -15,6 +15,7 @@ goichi-examples/
 ├── mqtt/         embedded MQTT broker, publish from REST
 ├── mcp/          MCP tools, resources and prompts for AI agents
 ├── proxy/        reverse proxy: HTTP load balancing, WebSocket and TCP/database
+├── nethttp/      net/http handlers on goichi routes, behind goichi middleware
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -68,6 +69,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `mqtt` | broker on `:1883`, `POST /publish`, `GET /mqtt/stats` | `mosquitto_sub -h 127.0.0.1 -t 'sensors/#' -v` |
 | `mcp` | Streamable HTTP at `/mcp`, JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | `claude mcp add --transport http goichi http://127.0.0.1:8080/mcp` |
 | `proxy` | `/single`, `/balanced`, `/failover`, `/tenant`, `/ws`, `/proxy/stats`; TCP on `:9300` | `curl 127.0.0.1:8080/balanced/x` twice and watch the backend change |
+| `nethttp` | `/hello/:name`, `/files/*`, `POST /login`, `POST /reports` (JWT) | `curl 127.0.0.1:8080/hello/world` |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
