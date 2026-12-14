@@ -1,8 +1,10 @@
+use std::path::PathBuf;
 use std::time::Duration;
 
 use goichi::middleware::{Compress, RateLimit, Timeout};
 use goichi::sse::SseEvent;
-use goichi::{App, Context, Cookie, Response, Result, StatusCode};
+use goichi::upload::UploadRules;
+use goichi::{App, Config, Context, Cookie, Error, Response, Result, StatusCode};
 
 const PUBLIC: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/public");
 const ASSETS: &[(&str, &[u8])] = &[("index.html", include_bytes!("../../public/index.html"))];
@@ -35,6 +37,39 @@ async fn download(c: Context) -> Result<Response> {
 
 async fn page(c: Context) -> Result<Response> {
     c.send_embedded(ASSETS, "index.html").await
+}
+
+fn upload_dir() -> PathBuf {
+    std::env::temp_dir().join("goichi-examples-uploads")
+}
+
+async fn upload(mut c: Context) -> Result<Response> {
+    let file = c
+        .form_file("file")
+        .await?
+        .ok_or_else(|| Error::bad_request("file is required"))?;
+    let title = c.form_value("title").await?.unwrap_or_default();
+    let rules = UploadRules {
+        max_size: 5 << 20,
+        types: vec![
+            "image/png".into(),
+            "image/jpeg".into(),
+            "image/webp".into(),
+            "application/pdf".into(),
+            "text/plain".into(),
+        ],
+    };
+    let stored = c.save_upload(&file, upload_dir(), &rules).await?;
+    c.status(StatusCode::CREATED).json(&serde_json::json!({
+        "title": title,
+        "name": file.file_name(),
+        "download": format!("/uploads/{stored}"),
+    }))
+}
+
+async fn uploaded(c: Context) -> Result<Response> {
+    let name = c.param("name").unwrap_or_default();
+    c.send_file(upload_dir(), &name).await
 }
 
 async fn continue_to(c: Context) -> Result<Response> {
@@ -70,7 +105,11 @@ async fn events(c: Context) -> Result<Response> {
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    let mut app = App::new();
+    std::fs::create_dir_all(upload_dir())?;
+    let mut app = App::with_config(Config {
+        body_limit: 6 << 20,
+        ..Config::default()
+    });
     app.wrap(RateLimit::new(120, Duration::from_secs(60)))
         .wrap(Timeout::new(Duration::from_secs(10)))
         .wrap(Compress::new());
@@ -79,6 +118,8 @@ async fn main() -> std::io::Result<()> {
         .post("/logout", logout)
         .get("/static/*path", static_file)
         .get("/download", download)
+        .post("/upload", upload)
+        .get("/uploads/:name", uploaded)
         .get("/", page)
         .get("/continue", continue_to)
         .get("/docs", docs)
