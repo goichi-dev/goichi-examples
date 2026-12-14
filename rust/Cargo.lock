@@ -1097,9 +1097,9 @@ dependencies = [
 
 [[package]]
 name = "goichi"
-version = "0.0.9"
+version = "0.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63aca015221333a2d69aae2fd12a0759e97101b0a0ca7f8cfd2a7c7bf1b5c532"
+checksum = "8e214c195045aab0573d977f984e87e69f03f14605401d7e84d179640c8bcc32"
 dependencies = [
  "async-graphql",
  "base64 0.23.1",
@@ -1116,6 +1116,7 @@ dependencies = [
  "hyper 1.13.1",
  "hyper-rustls",
  "hyper-util",
+ "multer",
  "rmcp",
  "rumqttd",
  "rustls",
