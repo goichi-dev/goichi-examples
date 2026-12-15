@@ -16,6 +16,7 @@ goichi-examples/
 ├── mcp/          MCP tools, resources and prompts for AI agents
 ├── proxy/        reverse proxy: HTTP load balancing, WebSocket and TCP/database
 ├── nethttp/      net/http handlers on goichi routes, behind goichi middleware
+├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -70,8 +71,25 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `mcp` | Streamable HTTP at `/mcp`, JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | `claude mcp add --transport http goichi http://127.0.0.1:8080/mcp` |
 | `proxy` | `/single`, `/balanced`, `/failover`, `/tenant`, `/ws`, `/proxy/stats`; TCP on `:9300` | `curl 127.0.0.1:8080/balanced/x` twice and watch the backend change |
 | `nethttp` | `/hello/:name`, `/files/*`, `POST /login`, `POST /reports` (JWT) | `curl 127.0.0.1:8080/hello/world` |
+| `autotls` | `https://<your name>/` on `:443`, redirects on `:80` | see [HTTPS from Let's Encrypt](#https-from-lets-encrypt) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
+
+## HTTPS from Let's Encrypt
+
+The `autotls` example needs a machine the internet reaches on port 443, and DNS
+names that point at it. It does not listen on `127.0.0.1:8080`:
+
+```bash
+AUTOTLS_HOSTS=example.com,www.example.com AUTOTLS_EMAIL=ops@example.com go run ./autotls
+curl https://example.com/ --insecure    # staging certificates are not trusted
+AUTOTLS_PRODUCTION=1 AUTOTLS_HOSTS=example.com go run ./autotls
+```
+
+It uses Let's Encrypt's staging CA until `AUTOTLS_PRODUCTION=1`, keeps the
+account and certificates in `./certs` (`AUTOTLS_CACHE`), and answers on port 80
+too, for the HTTP-01 challenge and a redirect to https. Running it accepts the
+CA's terms of service.
 
 ## MCP
 
