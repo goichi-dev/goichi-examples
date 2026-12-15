@@ -22,10 +22,10 @@ github.com/go-viper/mapstructure/v2 v2.5.0 h1:vM5IJoUAy3d7zRSVtIwQgBj7BiWtMPfmPE
 github.com/go-viper/mapstructure/v2 v2.5.0/go.mod h1:oJDH3BJKyqBA2TXFhDsKDGDTlndYOZ6rGS0BRZIxGhM=
 github.com/goccy/go-json v0.12.0 h1:pD+oWouAiz4yruwXIt/iT+lOMeyhr1aTtxzaMP/RgVI=
 github.com/goccy/go-json v0.12.0/go.mod h1:3NdmfEkZlB7YI5UFw/qdFKq8XN1aiWR0YyRPWZNQltY=
-github.com/goichi-dev/goichi v0.21.1-0.20261215040800-225bc11dd560 h1:kyhUz04N6RdL5i1AkRB9EXxYlCRGSc0rHFGylLYtsKM=
-github.com/goichi-dev/goichi v0.21.1-0.20261215040800-225bc11dd560/go.mod h1:wVDPx/k/J5ReKmq7WIbDJIR7qf+bYstDMwqlozG2cnQ=
-github.com/goichi-dev/goichi/pubsub/redisbroker v0.0.0-20261215040800-225bc11dd560 h1:CZ/0FRuPYtyVcytrd1No9zXGJa2ireFpD3NgFrRaejk=
-github.com/goichi-dev/goichi/pubsub/redisbroker v0.0.0-20261215040800-225bc11dd560/go.mod h1:Fi4lLObsCLT+acdvJSbrb+fnmlF0zfXF7tb9VlXCap4=
+github.com/goichi-dev/goichi v0.21.1-0.20261215064028-16925dd1d811 h1:zLDfwh6O2MNkloFbZ/KEySBVlA3E03XigIS7OqGZkXY=
+github.com/goichi-dev/goichi v0.21.1-0.20261215064028-16925dd1d811/go.mod h1:wVDPx/k/J5ReKmq7WIbDJIR7qf+bYstDMwqlozG2cnQ=
+github.com/goichi-dev/goichi/pubsub/redisbroker v0.0.0-20261215064028-16925dd1d811 h1:qPCYGla9kv4zaSSMvuZO353yZw9gsJ57Ley1+9TzkrE=
+github.com/goichi-dev/goichi/pubsub/redisbroker v0.0.0-20261215064028-16925dd1d811/go.mod h1:Fi4lLObsCLT+acdvJSbrb+fnmlF0zfXF7tb9VlXCap4=
 github.com/goichi-dev/goichi/session/redisstore v0.1.0 h1:GgW7r603VH/DXMA2u9n9+9rVzvVRhNc5bvGWawn+F6Q=
 github.com/goichi-dev/goichi/session/redisstore v0.1.0/go.mod h1:abkpQRt3LGU417muZATzl3ZMQGKv5kxn03QLjNdSPiQ=
 github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
