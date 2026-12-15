@@ -16,6 +16,7 @@ goichi-examples/
 ├── mcp/          MCP tools, resources and prompts for AI agents
 ├── proxy/        reverse proxy: HTTP load balancing, WebSocket and TCP/database
 ├── nethttp/      net/http handlers on goichi routes, behind goichi middleware
+├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -52,6 +53,7 @@ go run ./grpc
 go run ./mqtt
 go run ./mcp
 go run ./proxy
+go run ./orders
 go run ./web
 go run ./full
 ```
@@ -70,8 +72,33 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `mcp` | Streamable HTTP at `/mcp`, JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | `claude mcp add --transport http goichi http://127.0.0.1:8080/mcp` |
 | `proxy` | `/single`, `/balanced`, `/failover`, `/tenant`, `/ws`, `/proxy/stats`; TCP on `:9300` | `curl 127.0.0.1:8080/balanced/x` twice and watch the backend change |
 | `nethttp` | `/hello/:name`, `/files/*`, `POST /login`, `POST /reports` (JWT) | `curl 127.0.0.1:8080/hello/world` |
+| `orders` | `GET /products` (cached), `POST /orders` (Idempotency-Key), `GET /orders/:id`, `POST /webhooks/payments` (signed) | see [Orders: retries, cache and webhooks](#orders-retries-cache-and-webhooks) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
+
+## Orders: retries, cache and webhooks
+
+The `orders` example puts `Idempotency`, `Cache` and `Webhook` on a small shop:
+
+```bash
+go run ./orders
+
+# the menu comes from the cache for 30 s: generated_at stays, X-Cache: HIT
+curl -i 127.0.0.1:8080/products
+
+# an order needs an Idempotency-Key; the same request again replays the answer
+curl -i 127.0.0.1:8080/orders -H 'Idempotency-Key: "order-1"' -H 'Content-Type: application/json' -d '{"product":"tea","quantity":2}'
+curl -i 127.0.0.1:8080/orders -H 'Idempotency-Key: "order-1"' -H 'Content-Type: application/json' -d '{"product":"tea","quantity":2}'
+
+# the payment webhook needs a Standard Webhooks signature; -sign prints one
+eval curl -i 127.0.0.1:8080/webhooks/payments $(go run ./orders -sign '{"type":"payment.succeeded","order_id":1}')
+```
+
+The key replays the first answer (`Idempotent-Replayed: true`); the same key on
+another request gets 422. An unsigned or changed webhook gets 401, and a
+delivery sent twice is processed once. With `REDIS_ADDR` set, the cache and the
+keys live in Redis, so instances started with different `ADDR` share them.
+`WEBHOOK_SECRET` replaces the development secret.
 
 ## MCP
 
