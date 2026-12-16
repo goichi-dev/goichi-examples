@@ -18,6 +18,7 @@ goichi-examples/
 ├── nethttp/      net/http handlers on goichi routes, behind goichi middleware
 ├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
 ├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
+├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -55,6 +56,7 @@ go run ./mqtt
 go run ./mcp
 go run ./proxy
 go run ./pubsub
+go run ./orders
 go run ./web
 go run ./full
 ```
@@ -75,6 +77,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `nethttp` | `/hello/:name`, `/files/*`, `POST /login`, `POST /reports` (JWT) | `curl 127.0.0.1:8080/hello/world` |
 | `autotls` | `https://<your name>/` on `:443`, redirects on `:80` | see [HTTPS from Let's Encrypt](#https-from-lets-encrypt) |
 | `pubsub` | `/`, `/rooms/:room/events` (SSE), `POST /rooms/:room` | open `http://127.0.0.1:8080/` in two tabs; see [Pub/sub across instances](#pubsub-across-instances) |
+| `orders` | `GET /products` (cached), `POST /orders` (Idempotency-Key), `GET /orders/:id`, `POST /webhooks/payments` (signed) | see [Orders: retries, cache and webhooks](#orders-retries-cache-and-webhooks) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
@@ -110,6 +113,30 @@ curl 127.0.0.1:8080/rooms/lobby -H 'Content-Type: application/json' -d '{"name":
 Each message names the instance it was posted to. A client that falls 64
 messages behind is ended and reconnects; room names are checked before they
 become topics.
+
+## Orders: retries, cache and webhooks
+
+The `orders` example puts `Idempotency`, `Cache` and `Webhook` on a small shop:
+
+```bash
+go run ./orders
+
+# the menu comes from the cache for 30 s: generated_at stays, X-Cache: HIT
+curl -i 127.0.0.1:8080/products
+
+# an order needs an Idempotency-Key; the same request again replays the answer
+curl -i 127.0.0.1:8080/orders -H 'Idempotency-Key: "order-1"' -H 'Content-Type: application/json' -d '{"product":"tea","quantity":2}'
+curl -i 127.0.0.1:8080/orders -H 'Idempotency-Key: "order-1"' -H 'Content-Type: application/json' -d '{"product":"tea","quantity":2}'
+
+# the payment webhook needs a Standard Webhooks signature; -sign prints one
+eval curl -i 127.0.0.1:8080/webhooks/payments $(go run ./orders -sign '{"type":"payment.succeeded","order_id":1}')
+```
+
+The key replays the first answer (`Idempotent-Replayed: true`); the same key on
+another request gets 422. An unsigned or changed webhook gets 401, and a
+delivery sent twice is processed once. With `REDIS_ADDR` set, the cache and the
+keys live in Redis, so instances started with different `ADDR` share them.
+`WEBHOOK_SECRET` replaces the development secret.
 
 ## MCP
 
