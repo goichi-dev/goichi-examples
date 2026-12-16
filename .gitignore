@@ -59,3 +59,7 @@ desktop.ini
 
 # Rust build output
 /rust/target/
+
+# autotls account key and certificates
+/certs/
+/autotls/autotls
