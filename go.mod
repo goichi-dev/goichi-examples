@@ -7,6 +7,7 @@ require (
 	github.com/goccy/go-json v0.12.0
 	github.com/goichi-dev/goichi v0.22.0
 	github.com/goichi-dev/goichi/autotls v0.1.0
+	github.com/goichi-dev/goichi/pubsub/redisbroker v0.1.0
 	github.com/goichi-dev/goichi/session/redisstore v0.1.0
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/valyala/fasthttp v1.82.0

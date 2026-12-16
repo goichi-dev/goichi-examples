@@ -17,6 +17,7 @@ goichi-examples/
 ├── proxy/        reverse proxy: HTTP load balancing, WebSocket and TCP/database
 ├── nethttp/      net/http handlers on goichi routes, behind goichi middleware
 ├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
+├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -53,6 +54,7 @@ go run ./grpc
 go run ./mqtt
 go run ./mcp
 go run ./proxy
+go run ./pubsub
 go run ./web
 go run ./full
 ```
@@ -72,6 +74,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `proxy` | `/single`, `/balanced`, `/failover`, `/tenant`, `/ws`, `/proxy/stats`; TCP on `:9300` | `curl 127.0.0.1:8080/balanced/x` twice and watch the backend change |
 | `nethttp` | `/hello/:name`, `/files/*`, `POST /login`, `POST /reports` (JWT) | `curl 127.0.0.1:8080/hello/world` |
 | `autotls` | `https://<your name>/` on `:443`, redirects on `:80` | see [HTTPS from Let's Encrypt](#https-from-lets-encrypt) |
+| `pubsub` | `/`, `/rooms/:room/events` (SSE), `POST /rooms/:room` | open `http://127.0.0.1:8080/` in two tabs; see [Pub/sub across instances](#pubsub-across-instances) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
@@ -90,6 +93,23 @@ It uses Let's Encrypt's staging CA until `AUTOTLS_PRODUCTION=1`, keeps the
 account and certificates in `./certs` (`AUTOTLS_CACHE`), and answers on port 80
 too, for the HTTP-01 challenge and a redirect to https. Running it accepts the
 CA's terms of service.
+
+## Pub/sub across instances
+
+The `pubsub` example is a chat page: each room is a topic, the page reads it
+over SSE and posts to it. Alone it delivers within one process. With Redis,
+every instance sees the messages of the others:
+
+```bash
+REDIS_ADDR=127.0.0.1:6379 go run ./pubsub
+REDIS_ADDR=127.0.0.1:6379 ADDR=127.0.0.1:8081 go run ./pubsub
+curl -N 127.0.0.1:8081/rooms/lobby/events &
+curl 127.0.0.1:8080/rooms/lobby -H 'Content-Type: application/json' -d '{"name":"ann","text":"hi"}'
+```
+
+Each message names the instance it was posted to. A client that falls 64
+messages behind is ended and reconnects; room names are checked before they
+become topics.
 
 ## MCP
 
