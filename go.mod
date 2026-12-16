@@ -5,12 +5,12 @@ go 1.26.0
 require (
 	github.com/coder/websocket v1.8.16
 	github.com/goccy/go-json v0.12.0
-	github.com/goichi-dev/goichi v0.21.1-0.20261215064028-16925dd1d811
-	github.com/goichi-dev/goichi/autotls v0.0.0-20261215064028-16925dd1d811
+	github.com/goichi-dev/goichi v0.22.0
+	github.com/goichi-dev/goichi/autotls v0.1.0
 	github.com/goichi-dev/goichi/session/redisstore v0.1.0
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/valyala/fasthttp v1.82.0
-	google.golang.org/grpc v1.85.1
+	google.golang.org/grpc v1.86.0
 )
 
 require (
