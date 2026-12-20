@@ -19,6 +19,7 @@ goichi-examples/
 ├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
 ├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
 ├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
+├── shop/         a REST API on Postgres with goichi-orm (its own module, Go 1.27)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -61,6 +62,8 @@ go run ./web
 go run ./full
 ```
 
+`shop` needs a database: see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm).
+
 Every example listens on `127.0.0.1:8080`, so run one at a time.
 
 ## What each example serves
@@ -78,6 +81,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `autotls` | `https://<your name>/` on `:443`, redirects on `:80` | see [HTTPS from Let's Encrypt](#https-from-lets-encrypt) |
 | `pubsub` | `/`, `/rooms/:room/events` (SSE), `POST /rooms/:room` | open `http://127.0.0.1:8080/` in two tabs; see [Pub/sub across instances](#pubsub-across-instances) |
 | `orders` | `GET /products` (cached), `POST /orders` (Idempotency-Key), `GET /orders/:id`, `POST /webhooks/payments` (signed) | see [Orders: retries, cache and webhooks](#orders-retries-cache-and-webhooks) |
+| `shop` | `GET /products`, `/members` (search, sort, `POST`, `PATCH`, `DELETE`), `POST /orders`, `GET /members/:id/orders` | see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
@@ -137,6 +141,40 @@ another request gets 422. An unsigned or changed webhook gets 401, and a
 delivery sent twice is processed once. With `REDIS_ADDR` set, the cache and the
 keys live in Redis, so instances started with different `ADDR` share them.
 `WEBHOOK_SECRET` replaces the development secret.
+
+## Shop: Postgres with goichi-orm
+
+The `shop` example is a small REST API that keeps its data in Postgres through
+[goichi-orm](https://github.com/goichi-dev/goichi-orm). It is a module of its own
+because goichi-orm needs Go 1.27. Give it an empty database:
+
+```bash
+docker run -d --name shop-db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=dev postgres:17-alpine
+cd shop
+DATABASE_URL='postgres://postgres:dev@127.0.0.1:5432/postgres?sslmode=disable' go run .
+
+api() { curl -s -u ann:password -H 'Content-Type: application/json' "$@"; }
+api 127.0.0.1:8080/members -d '{"email":"dao@example.com","name":"Dao"}'
+api '127.0.0.1:8080/members?name=da&sort=-created_at'
+
+# the version read comes back with the change; the second of these gets 409
+api -X PATCH 127.0.0.1:8080/members/1 -d '{"name":"Dao D.","version":1}'
+api -X PATCH 127.0.0.1:8080/members/1 -d '{"name":"Dao X.","version":1}'
+
+# an order takes the stock, or changes nothing
+api 127.0.0.1:8080/orders -d '{"member_id":1,"items":[{"product":"tea","quantity":2},{"product":"cake","quantity":1}]}'
+api 127.0.0.1:8080/members/1/orders
+```
+
+| File | Shows |
+|---|---|
+| `main.go` | migrations from `embed.FS` and a check of the structs against the tables at startup, slow queries and queries in a loop in the log |
+| `models.go` | `orm.Model`, a version column, an index on `LOWER(email)` |
+| `handlers.go` | search and sort from a request without building SQL, who changed a row, database errors as 404 and 409 in one place, a transaction that is run again after a deadlock, orders and their items in two queries |
+| `shop_test.go` | the API tested against a real database with `app.Test` |
+
+The user and password are for the demo. The test drops the example's tables, so
+it runs only with a database of its own in `SHOP_TEST_DATABASE_URL`.
 
 ## MCP
 
