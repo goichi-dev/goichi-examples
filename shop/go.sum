@@ -3,10 +3,10 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/goccy/go-json v0.12.0 h1:pD+oWouAiz4yruwXIt/iT+lOMeyhr1aTtxzaMP/RgVI=
 github.com/goccy/go-json v0.12.0/go.mod h1:3NdmfEkZlB7YI5UFw/qdFKq8XN1aiWR0YyRPWZNQltY=
-github.com/goichi-dev/goichi v0.22.0 h1:pBAOPZdBn2tH2HGz4lOlnlyEmi0CUV4belz0C9Tmgeo=
-github.com/goichi-dev/goichi v0.22.0/go.mod h1:AjWGHxGQ1HLo4QKMl3VbaaTJwJWKqbI15C6KbjStU2w=
-github.com/goichi-dev/goichi-orm v0.0.0-20261216070746-6978c33bb657 h1:akf4kUkH/LAdwXOwdCqnpwqYfdEix6UVdoqzOSAfgBA=
-github.com/goichi-dev/goichi-orm v0.0.0-20261216070746-6978c33bb657/go.mod h1:Ntzi2KiEzfCqRw1l0Tz0IgTd2Ymd+xu+43cU24tnJkU=
+github.com/goichi-dev/goichi v0.22.1 h1:CyrHc48LslQcpfRDmpyTLHEc7Bqu4hhlc0rGWb3LioM=
+github.com/goichi-dev/goichi v0.22.1/go.mod h1:AjWGHxGQ1HLo4QKMl3VbaaTJwJWKqbI15C6KbjStU2w=
+github.com/goichi-dev/goichi-orm v0.1.0 h1:IF7bt/g/TtObja2o3jU0tlBM6R/0i4jrq6XZRoSDZgI=
+github.com/goichi-dev/goichi-orm v0.1.0/go.mod h1:Ntzi2KiEzfCqRw1l0Tz0IgTd2Ymd+xu+43cU24tnJkU=
 github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
 github.com/golang-jwt/jwt/v5 v5.4.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 github.com/jackc/pgpassfile v1.0.0 h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=
