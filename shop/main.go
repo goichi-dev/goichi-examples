@@ -77,7 +77,7 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 	app.Use(middleware.Logger())
 	app.Use(middleware.Recover())
 
-	s := &shop{db: db}
+	s := &shop{db: db, reports: orm.New(sqlDB, orm.Postgres, orm.ReadOnly())}
 	app.GET("/products", s.listProducts)
 
 	// Two demo users; a real app checks a JWT or a session here.
@@ -91,5 +91,7 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 	api.DELETE("/members/:id", s.deleteMember)
 	api.GET("/members/:id/orders", s.memberOrders)
 	api.POST("/orders", s.addOrder)
+	api.POST("/products/:code/restock", s.restockProduct)
+	api.GET("/reports/sales", s.salesReport)
 	return app, nil
 }
