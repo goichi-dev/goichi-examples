@@ -9,6 +9,7 @@ plus a combined server that starts all of them on a single multiplexed port.
 goichi-examples/
 ├── internal/     shared DTOs and the demo token issuer
 ├── rest/         routing, binding, validation, OpenAPI docs, JWT groups
+├── typed/        typed handlers and an OpenAPI 3.1 document built from their types
 ├── websocket/    echo + broadcast over ws://
 ├── graphql/      GraphQL endpoint and playground
 ├── grpc/         classic gRPC and ConnectRPC on one port
@@ -19,7 +20,7 @@ goichi-examples/
 ├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
 ├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
 ├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
-├── shop/         a REST API on Postgres with goichi-orm (its own module, Go 1.27)
+├── shop/         a REST API on Postgres with goichi-orm (its own module)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -27,7 +28,7 @@ goichi-examples/
 
 ## Requirements
 
-Go 1.26 or later. The examples build against a published version of the
+Go 1.27.5 or later. The examples build against a published version of the
 framework, so cloning this repo is enough:
 
 ```bash
@@ -50,6 +51,7 @@ compile for anyone who just runs `go get`.
 
 ```bash
 go run ./rest
+go run ./typed
 go run ./websocket
 go run ./graphql
 go run ./grpc
@@ -70,9 +72,10 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 
 | Example | Endpoints | Try it |
 |---|---|---|
-| `rest` | `/docs`, `/health`, `/login`, `/api/v1/todos` | `curl -X POST 127.0.0.1:8080/login -d '{"username":"admin","password":"password"}'` |
+| `rest` | `/docs`, `/health`, `/login`, `/api/v1/todos` | `curl -X POST 127.0.0.1:8080/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"password"}'` |
+| `typed` | `/docs`, `/books`, `/books/:id` | `curl -X POST 127.0.0.1:8080/books -H 'Content-Type: application/json' -d '{"title":"Go","author":"Ann","year":2020}'` |
 | `websocket` | `ws://127.0.0.1:8080/ws`, `ws://127.0.0.1:8080/rooms/:room`, `POST /broadcast`, `GET /clients` | connect a WS client, then `curl -X POST 127.0.0.1:8080/broadcast -d 'hi'` |
-| `graphql` | `/graphql`, `/graphql/playground` | `curl -X POST 127.0.0.1:8080/graphql -d '{"query":"{ping}"}'` |
+| `graphql` | `/graphql`, `/graphql/playground` | `curl -X POST 127.0.0.1:8080/graphql -H 'Content-Type: application/json' -d '{"query":"{ping}"}'` |
 | `grpc` | gRPC + ConnectRPC on `:8080` | `grpcurl -plaintext 127.0.0.1:8080 list` |
 | `mqtt` | broker on `:1883`, `POST /publish`, `GET /mqtt/stats` | `mosquitto_sub -h 127.0.0.1 -t 'sensors/#' -v` |
 | `mcp` | Streamable HTTP at `/mcp`, JSON-RPC on `tcp://127.0.0.1:8085`, `GET /mcp/tools` | `claude mcp add --transport http goichi http://127.0.0.1:8080/mcp` |
@@ -345,7 +348,7 @@ cargo run --bin hello
 |---|---|---|
 | `hello` | `/hello/:name`, `POST /users`, `/files/*path`, `/boom` | `curl 127.0.0.1:8080/hello/world` |
 | `middleware` | `/api/me`, `/api/health`, `/api/v2/me` | `curl 127.0.0.1:8080/api/health` |
-| `auth` | `POST /login`, `/me` (JWT) | `curl -X POST 127.0.0.1:8080/login -d '{"user":"ann"}'` |
+| `auth` | `POST /login`, `/me` (JWT) | `curl -X POST 127.0.0.1:8080/login -H 'content-type: application/json' -d '{"user":"ann"}'` |
 | `docs` | `/users/:id`, `POST /users`, `/health`, OpenAPI at `/docs` | open `http://127.0.0.1:8080/docs` |
 | `web` | cookies (`POST /login`, `/me`, `POST /logout`), files (`/static/*path`, `/download`), uploads (`POST /upload`, `/uploads/:name`), redirects (`/continue?next=`, `/docs`), server-sent events (`/events`, page at `/`), behind `RateLimit`, `Timeout` and `Compress` | `curl -F title=notes -F file=@Cargo.toml 127.0.0.1:8080/upload` |
 | `httpclient` | `/fetch?url=` calls a URL the user supplied (private and reserved addresses refused), `/zen` calls `https://api.github.com/zen` | `curl '127.0.0.1:8080/fetch?url=https://api.github.com/zen'`, then `url=http://169.254.169.254/` for a `403` |
