@@ -360,8 +360,9 @@ cargo run --bin hello
 | `mcp` | MCP over streamable HTTP at `/mcp` | point an MCP client at `http://127.0.0.1:8080/mcp` |
 | `proxy` | `/github/*` proxied to the HTTPS upstream `https://api.github.com` | `curl 127.0.0.1:8080/github/zen` |
 | `mqtt` | broker on `127.0.0.1:1883` (MQTT 3.1.1 and 5), `POST /alerts/:room` | connect with a JWT as the MQTT password, subscribe to `alerts/#`, then `POST /alerts/kitchen` with `Authorization: Bearer <JWT>` |
+| `autotls` | `https://<your name>/` on `:443`, redirects on `:80`, certificates from Let's Encrypt | same settings as the Go one, see [HTTPS from Let's Encrypt](#https-from-lets-encrypt): `AUTOTLS_HOSTS=example.com cargo run --bin autotls` |
 
-Every example listens on `127.0.0.1:8080`, like the Go ones. `graphql`, `grpc`,
+Every example but `autotls` listens on `127.0.0.1:8080`, like the Go ones. `graphql`, `grpc`,
 `connect`, `mcp` and `mqtt` require a JWT signed with the demo secret; every example uses
 the same one, so take a token from `ws` (`curl 127.0.0.1:8080/token`) or `auth`
 and keep it in `$TOKEN` for the others. The demo secret in the source is a
