@@ -14,7 +14,9 @@ import (
 
 const perPage = 20
 
-type shop struct{ db *orm.DB }
+// reports is a handle that only reads: a report cannot change a row, even by
+// mistake.
+type shop struct{ db, reports *orm.DB }
 
 type newMember struct {
 	Email    string    `json:"email" validate:"required,email"`
@@ -26,6 +28,10 @@ type memberChange struct {
 	Name     *string   `json:"name"`
 	Birthday *orm.Date `json:"birthday"`
 	Version  int64     `json:"version" validate:"required"`
+}
+
+type restock struct {
+	Add int64 `json:"add" validate:"gt=0,lte=10000"`
 }
 
 type newOrder struct {
@@ -178,12 +184,54 @@ func (s *shop) deleteMember(c *goichi.Context) error {
 	return c.NoContent()
 }
 
+// listProducts lists them all, or those with a tag: GET /products?tag=drink.
+// ?? is Postgres's ? operator, written twice so it is not a placeholder.
 func (s *shop) listProducts(c *goichi.Context) error {
-	products, err := orm.Select[Product](c.Context(), s.db, "SELECT * FROM products ORDER BY name")
+	var f orm.Filter
+	if tag := c.Query("tag"); tag != "" {
+		f.Add("tags ?? ?", tag)
+	}
+	products, err := orm.Select[Product](c.Context(), s.db, "SELECT * FROM products WHERE ? ORDER BY name", f)
 	if err != nil {
 		return err
 	}
 	return c.Ok(products)
+}
+
+// restockProduct adds to the stock in the database itself, so two deliveries
+// booked at once both count: POST /products/cake/restock {"add":5}
+func (s *shop) restockProduct(c *goichi.Context) error {
+	var req restock
+	if err := c.Bind(&req); err != nil {
+		return err
+	}
+	n, err := orm.UpdateWhere[Product](c.Context(), s.db,
+		map[string]any{"stock": orm.Expr("stock + ?", req.Add)}, "code = ?", c.Param("code"))
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	p, err := orm.Find[Product](c.Context(), s.db, c.Param("code"))
+	if err != nil {
+		return err
+	}
+	return c.Ok(p)
+}
+
+// salesReport has columns of its own, not a model's, so it reads rows into
+// maps. SUM of a BIGINT is a NUMERIC in Postgres, which comes back as a string
+// so that no digit is lost; the cast makes it a number.
+func (s *shop) salesReport(c *goichi.Context) error {
+	rows, err := orm.Select[map[string]any](c.Context(), s.reports, `SELECT p.code, p.name,
+		COALESCE(SUM(i.quantity), 0)::bigint AS sold, COALESCE(SUM(i.quantity * i.price), 0)::bigint AS revenue
+		FROM products p LEFT JOIN order_items i ON i.product_code = p.code
+		GROUP BY p.code, p.name ORDER BY revenue DESC, p.code`)
+	if err != nil {
+		return err
+	}
+	return c.Ok(rows)
 }
 
 // addOrder takes the stock and writes the order and its items together, or

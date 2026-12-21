@@ -167,13 +167,18 @@ api -X PATCH 127.0.0.1:8080/members/1 -d '{"name":"Dao X.","version":1}'
 # an order takes the stock, or changes nothing
 api 127.0.0.1:8080/orders -d '{"member_id":1,"items":[{"product":"tea","quantity":2},{"product":"cake","quantity":1}]}'
 api 127.0.0.1:8080/members/1/orders
+
+# stock added in the database itself, products by a tag kept as JSON, a report
+api 127.0.0.1:8080/products/coffee/restock -d '{"add":5}'
+curl -s '127.0.0.1:8080/products?tag=drink'
+api 127.0.0.1:8080/reports/sales
 ```
 
 | File | Shows |
 |---|---|
 | `main.go` | migrations from `embed.FS` and a check of the structs against the tables at startup, slow queries and queries in a loop in the log |
-| `models.go` | `orm.Model`, a version column, an index on `LOWER(email)` |
-| `handlers.go` | search and sort from a request without building SQL, who changed a row, database errors as 404 and 409 in one place, a transaction that is run again after a deadlock, orders and their items in two queries |
+| `models.go` | `orm.Model`, a version column, an index on `LOWER(email)`, a plain index, a field kept as JSON |
+| `handlers.go` | search and sort from a request without building SQL, who changed a row, database errors as 404 and 409 in one place, a transaction that is run again after a deadlock, orders and their items in two queries, `orm.Expr` to add to the stock in SQL, a report read into maps through a handle made with `orm.ReadOnly()` |
 | `shop_test.go` | the API tested against a real database with `app.Test` |
 
 The user and password are for the demo. The test drops the example's tables, so

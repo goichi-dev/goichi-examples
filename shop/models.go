@@ -23,13 +23,15 @@ type Product struct {
 	Name  string `json:"name"`
 	Price int64  `json:"price"` // satang
 	Stock int64  `json:"stock"`
+	// Tags are kept as JSON in one column.
+	Tags []string `json:"tags" orm:"json"`
 }
 
 func (Product) TableName() string { return "products" }
 
 type Order struct {
 	orm.Model
-	MemberID int64       `json:"member_id"`
+	MemberID int64       `json:"member_id" orm:"index"`
 	Total    int64       `json:"total"`
 	Items    []OrderItem `json:"items" orm:"-"`
 }
