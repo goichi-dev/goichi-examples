@@ -9,6 +9,7 @@ plus a combined server that starts all of them on a single multiplexed port.
 goichi-examples/
 ├── internal/     shared DTOs and the demo token issuer
 ├── rest/         routing, binding, validation, OpenAPI docs, JWT groups
+├── typed/        typed handlers and an OpenAPI 3.1 document built from their types
 ├── websocket/    echo + broadcast over ws://
 ├── graphql/      GraphQL endpoint and playground
 ├── grpc/         classic gRPC and ConnectRPC on one port
@@ -19,7 +20,7 @@ goichi-examples/
 ├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
 ├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
 ├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
-├── shop/         a REST API on Postgres with goichi-orm (its own module, Go 1.27)
+├── shop/         a REST API on Postgres with goichi-orm (its own module)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -27,7 +28,7 @@ goichi-examples/
 
 ## Requirements
 
-Go 1.26 or later. The examples build against a published version of the
+Go 1.27.5 or later. The examples build against a published version of the
 framework, so cloning this repo is enough:
 
 ```bash
@@ -50,6 +51,7 @@ compile for anyone who just runs `go get`.
 
 ```bash
 go run ./rest
+go run ./typed
 go run ./websocket
 go run ./graphql
 go run ./grpc
@@ -71,6 +73,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | Example | Endpoints | Try it |
 |---|---|---|
 | `rest` | `/docs`, `/health`, `/login`, `/api/v1/todos` | `curl -X POST 127.0.0.1:8080/login -d '{"username":"admin","password":"password"}'` |
+| `typed` | `/docs`, `/books`, `/books/:id` | `curl -X POST 127.0.0.1:8080/books -H 'Content-Type: application/json' -d '{"title":"Go","author":"Ann","year":2020}'` |
 | `websocket` | `ws://127.0.0.1:8080/ws`, `ws://127.0.0.1:8080/rooms/:room`, `POST /broadcast`, `GET /clients` | connect a WS client, then `curl -X POST 127.0.0.1:8080/broadcast -d 'hi'` |
 | `graphql` | `/graphql`, `/graphql/playground` | `curl -X POST 127.0.0.1:8080/graphql -d '{"query":"{ping}"}'` |
 | `grpc` | gRPC + ConnectRPC on `:8080` | `grpcurl -plaintext 127.0.0.1:8080 list` |

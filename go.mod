@@ -1,18 +1,18 @@
 module github.com/goichi-dev/goichi-examples
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/coder/websocket v1.8.16
 	github.com/goccy/go-json v0.12.0
-	github.com/goichi-dev/goichi v0.22.3
+	github.com/goichi-dev/goichi v0.22.4-0.20261221052920-f1b516806980
 	github.com/goichi-dev/goichi/autotls v0.1.0
 	github.com/goichi-dev/goichi/middleware/rediscache v0.1.0
 	github.com/goichi-dev/goichi/middleware/redisidempotency v0.1.0
 	github.com/goichi-dev/goichi/pubsub/redisbroker v0.1.0
 	github.com/goichi-dev/goichi/session/redisstore v0.1.0
 	github.com/redis/go-redis/v9 v9.24.1
-	github.com/valyala/fasthttp v1.83.0
+	github.com/valyala/fasthttp v1.84.0
 	google.golang.org/grpc v1.86.0
 )
 
@@ -27,7 +27,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
-	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/mochi-mqtt/server/v2 v2.7.9 // indirect
 	github.com/molecule-man/go-brrr v1.3.2-0.20261101111244-7f3bd1ff320b // indirect
 	github.com/rs/xid v1.6.0 // indirect
