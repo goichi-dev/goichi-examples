@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/goichi-dev/goichi v0.24.2
-	github.com/goichi-dev/goichi-orm v0.3.0
+	github.com/goichi-dev/goichi-orm v0.3.1
 	github.com/jackc/pgx/v5 v5.13.0
 )
 
