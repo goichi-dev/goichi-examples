@@ -22,8 +22,13 @@ type BookID struct {
 }
 
 type ListBooks struct {
-	Author string `query:"author" doc:"Only books by this author"`
-	Limit  int    `query:"limit" validate:"omitempty,lte=100" doc:"At most this many books"`
+	Author string   `query:"author" doc:"Only books by this author"`
+	Limit  int      `query:"limit" validate:"omitempty,lte=100" doc:"At most this many books"`
+	Skip   []string `header:"X-Skip-Authors" doc:"Leave out books by these authors"`
+}
+
+type ByAuthor struct {
+	Author string `param:"*" doc:"Author; empty lists every book"`
 }
 
 func (l *ListBooks) SetDefaults() {
@@ -68,6 +73,7 @@ func main() {
 
 	goichi.Get(app, "/books", listBooks).Summary("List books").Tags("Books")
 	goichi.Get(app, "/books/:id", getBook).Summary("Read a book").Tags("Books")
+	goichi.Get(app, "/authors/*", booksByAuthor).Summary("Books by an author").Tags("Books")
 	goichi.Post(app, "/books", createBook).Summary("Add a book").Tags("Books")
 	goichi.Patch(app, "/books/:id", updateBook).Summary("Change a book").Tags("Books")
 	goichi.Delete(app, "/books/:id", deleteBook).Summary("Remove a book").Tags("Books")
@@ -81,7 +87,7 @@ func listBooks(c *goichi.Context, in ListBooks) (Page, error) {
 	defer mu.RUnlock()
 	out := Page{Books: []Book{}}
 	for _, b := range books {
-		if in.Author == "" || b.Author == in.Author {
+		if (in.Author == "" || b.Author == in.Author) && !slices.Contains(in.Skip, b.Author) {
 			out.Books = append(out.Books, b)
 		}
 	}
@@ -91,6 +97,10 @@ func listBooks(c *goichi.Context, in ListBooks) (Page, error) {
 		out.Books = out.Books[:in.Limit]
 	}
 	return out, nil
+}
+
+func booksByAuthor(c *goichi.Context, in ByAuthor) (Page, error) {
+	return listBooks(c, ListBooks{Author: in.Author, Limit: 100})
 }
 
 func getBook(c *goichi.Context, in BookID) (Book, error) {

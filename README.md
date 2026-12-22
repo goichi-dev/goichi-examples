@@ -73,7 +73,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | Example | Endpoints | Try it |
 |---|---|---|
 | `rest` | `/docs`, `/health`, `/login`, `/api/v1/todos` | `curl -X POST 127.0.0.1:8080/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"password"}'` |
-| `typed` | `/docs`, `/books`, `/books/:id` | `curl -X POST 127.0.0.1:8080/books -H 'Content-Type: application/json' -d '{"title":"Go","author":"Ann","year":2020}'` |
+| `typed` | `/docs`, `/books`, `/books/:id`, `/authors/*` | `curl -X POST 127.0.0.1:8080/books -H 'Content-Type: application/json' -d '{"title":"Go","author":"Ann","year":2020}'` |
 | `websocket` | `ws://127.0.0.1:8080/ws`, `ws://127.0.0.1:8080/rooms/:room`, `POST /broadcast`, `GET /clients` | connect a WS client, then `curl -X POST 127.0.0.1:8080/broadcast -d 'hi'` |
 | `graphql` | `/graphql`, `/graphql/playground` | `curl -X POST 127.0.0.1:8080/graphql -H 'Content-Type: application/json' -d '{"query":"{ping}"}'` |
 | `grpc` | gRPC + ConnectRPC on `:8080` | `grpcurl -plaintext 127.0.0.1:8080 list` |
