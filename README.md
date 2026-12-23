@@ -21,6 +21,7 @@ goichi-examples/
 ├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
 ├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
 ├── shop/         a REST API on Postgres with goichi-orm (its own module)
+├── tasks/        a to-do API on SQLite with goichi-orm, no server needed (its own module)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -65,6 +66,7 @@ go run ./full
 ```
 
 `shop` needs a database: see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm).
+`tasks` is a module of its own and needs none: `cd tasks && go run .`.
 
 Every example listens on `127.0.0.1:8080`, so run one at a time.
 
@@ -85,6 +87,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `pubsub` | `/`, `/rooms/:room/events` (SSE), `POST /rooms/:room` | open `http://127.0.0.1:8080/` in two tabs; see [Pub/sub across instances](#pubsub-across-instances) |
 | `orders` | `GET /products` (cached), `POST /orders` (Idempotency-Key), `GET /orders/:id`, `POST /webhooks/payments` (signed) | see [Orders: retries, cache and webhooks](#orders-retries-cache-and-webhooks) |
 | `shop` | `GET /products`, `/members` (search, sort, `POST`, `PATCH`, `DELETE`), `POST /orders`, `GET /members/:id/orders` | see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm) |
+| `tasks` | `/tasks` (search, sort, `POST`, `PATCH`, `DELETE`), `GET /tasks/next`, `POST /lists/:list/finish`, `DELETE /lists/:list/done` | see [Tasks: SQLite with goichi-orm](#tasks-sqlite-with-goichi-orm) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
@@ -183,6 +186,36 @@ api 127.0.0.1:8080/reports/sales
 
 The user and password are for the demo. The test drops the example's tables, so
 it runs only with a database of its own in `SHOP_TEST_DATABASE_URL`.
+
+## Tasks: SQLite with goichi-orm
+
+The `tasks` example is the smallest way into
+[goichi-orm](https://github.com/goichi-dev/goichi-orm): a to-do API in a SQLite file,
+with every query written in Go through `db.From` and no database to start.
+
+```bash
+cd tasks
+go run .
+
+api() { curl -s -H 'Content-Type: application/json' "$@"; }
+api 127.0.0.1:8080/tasks -d '{"title":"Buy milk","list":"home","due_on":"2026-01-31"}'
+api 127.0.0.1:8080/tasks -d '{"title":"Pay rent","list":"home","priority":1}'
+api '127.0.0.1:8080/tasks?list=home&q=milk&sort=-due_on'   # any of these, or none
+api 127.0.0.1:8080/tasks/next                              # the most urgent
+api -X PATCH 127.0.0.1:8080/tasks/1 -d '{"done":true}'     # this field only
+api -X POST 127.0.0.1:8080/lists/home/finish               # all of a list
+api -X DELETE 127.0.0.1:8080/lists/home/done
+```
+
+| File | Shows |
+|---|---|
+| `main.go` | the DSN SQLite needs, `orm.AutoMigrate` for a table that grows with its struct |
+| `models.go` | a struct with a size, an index and a list of allowed values |
+| `handlers.go` | conditions added only when the client asks for them, a sort from a list of allowed columns, a page and its total, `First`, `Find`, `Insert`, and changing or deleting many rows |
+| `tasks_test.go` | the API tested against a file of its own with `app.Test` |
+
+The data is in `tasks.db`; `DB_FILE` names another file. `q = q.Eq(...)` returns a new
+query, and `go tool ormvet ./...` finds the places where the result was not kept.
 
 ## MCP
 

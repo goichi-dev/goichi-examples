@@ -11,6 +11,13 @@
 /mqtt/mqtt
 /mcp/mcp
 /full/full
+/shop/shop
+/tasks/tasks
+
+# SQLite files of the tasks example
+*.db
+*.db-shm
+*.db-wal
 
 # Test binary, built with `go test -c`
 *.test
