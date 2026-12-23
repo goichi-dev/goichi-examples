@@ -66,7 +66,7 @@ func (t *tasks) list(c *goichi.Context) error {
 	}
 	page := max(c.QueryInt("page", 1), 1)
 	rows, total, err := q.
-		Sort(orm.Sort(cmp.Or(c.Query("sort"), "id"), "id", "title", "priority", "due_on")).
+		SortBy(c.Query("sort"), "id", "title", "priority", "due_on").
 		Page(c.Context(), page, perPage)
 	if err != nil {
 		return err
