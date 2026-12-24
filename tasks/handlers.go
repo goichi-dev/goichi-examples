@@ -5,13 +5,17 @@ import (
 	"database/sql"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/goichi-dev/goichi"
 	orm "github.com/goichi-dev/goichi-orm"
 )
 
-const perPage = 20
+const (
+	perPage = 20
+	maxPage = 1_000_000
+)
 
 type tasks struct{ db *orm.DB }
 
@@ -56,6 +60,9 @@ func (t *tasks) list(c *goichi.Context) error {
 		q = q.Eq("list", list)
 	}
 	if text := c.Query("q"); text != "" {
+		if strings.Contains(text, "\x00") {
+			return c.BadRequest("cannot search for that")
+		}
 		q = q.Contains("title", text)
 	}
 	if c.Query("open") == "1" {
@@ -64,7 +71,7 @@ func (t *tasks) list(c *goichi.Context) error {
 	if c.Query("late") == "1" {
 		q = q.Eq("done", false).Lt("due_on", orm.DateOf(time.Now()))
 	}
-	page := max(c.QueryInt("page", 1), 1)
+	page := min(max(c.QueryInt("page", 1), 1), maxPage)
 	rows, total, err := q.
 		SortBy(c.Query("sort"), "id", "title", "priority", "due_on").
 		Page(c.Context(), page, perPage)
@@ -149,6 +156,24 @@ func (t *tasks) remove(c *goichi.Context) error {
 		return sql.ErrNoRows
 	}
 	return c.NoContent()
+}
+
+type listTotal struct {
+	List  string    `json:"list"`
+	Open  int64     `json:"open"`
+	Done  int64     `json:"done"`
+	DueOn *orm.Date `json:"due_on"`
+}
+
+// lists counts the tasks of every list, and gives the day the first open one is due.
+func (t *tasks) lists(c *goichi.Context) error {
+	totals, err := t.db.From[Task]().GroupBy("list").OrderBy("open DESC, list").
+		Into[listTotal](c.Context(), `COUNT(CASE WHEN done THEN NULL ELSE 1 END) AS open,
+			COUNT(CASE WHEN done THEN 1 END) AS done, MIN(CASE WHEN done THEN NULL ELSE due_on END) AS due_on`)
+	if err != nil {
+		return err
+	}
+	return c.JSON(totals)
 }
 
 // finish marks every open task of a list as done.

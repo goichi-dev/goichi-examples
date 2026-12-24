@@ -86,8 +86,8 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `autotls` | `https://<your name>/` on `:443`, redirects on `:80` | see [HTTPS from Let's Encrypt](#https-from-lets-encrypt) |
 | `pubsub` | `/`, `/rooms/:room/events` (SSE), `POST /rooms/:room` | open `http://127.0.0.1:8080/` in two tabs; see [Pub/sub across instances](#pubsub-across-instances) |
 | `orders` | `GET /products` (cached), `POST /orders` (Idempotency-Key), `GET /orders/:id`, `POST /webhooks/payments` (signed) | see [Orders: retries, cache and webhooks](#orders-retries-cache-and-webhooks) |
-| `shop` | `GET /products`, `/members` (search, sort, `POST`, `PATCH`, `DELETE`), `POST /orders`, `GET /members/:id/orders` | see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm) |
-| `tasks` | `/tasks` (search, sort, `POST`, `PATCH`, `DELETE`), `GET /tasks/next`, `POST /lists/:list/finish`, `DELETE /lists/:list/done` | see [Tasks: SQLite with goichi-orm](#tasks-sqlite-with-goichi-orm) |
+| `shop` | `GET /products`, `/members` (search, sort, `POST`, `PATCH`, `DELETE`), `POST /orders`, `GET /members/:id/orders`, `/reports/sales`, `/reports/members` | see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm) |
+| `tasks` | `/tasks` (search, sort, `POST`, `PATCH`, `DELETE`), `GET /tasks/next`, `GET /lists`, `POST /lists/:list/finish`, `DELETE /lists/:list/done` | see [Tasks: SQLite with goichi-orm](#tasks-sqlite-with-goichi-orm) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
 | `full` | all of the above; MCP on `:8085` | `curl 127.0.0.1:8080/docs` |
 
@@ -175,13 +175,14 @@ api 127.0.0.1:8080/members/1/orders
 api 127.0.0.1:8080/products/coffee/restock -d '{"add":5}'
 curl -s '127.0.0.1:8080/products?tag=drink'
 api 127.0.0.1:8080/reports/sales
+api '127.0.0.1:8080/reports/members?orders=2'               # who spent the most
 ```
 
 | File | Shows |
 |---|---|
 | `main.go` | migrations from `embed.FS` and a check of the structs against the tables at startup, slow queries and queries in a loop in the log |
 | `models.go` | `orm.Model`, a version column, an index on `LOWER(email)`, a plain index, a field kept as JSON |
-| `handlers.go` | search and sort from a request without building SQL, who changed a row, database errors as 404 and 409 in one place, a transaction that is run again after a deadlock, orders and their items in two queries, `orm.Expr` to add to the stock in SQL, a report read into maps through a handle made with `orm.ReadOnly()` |
+| `handlers.go` | search, sort and pages from a request with `db.From`, who changed a row, database errors as 400, 404 and 409 in one place, rows locked with `ForUpdate` before the stock is taken, a transaction that is run again after a deadlock, orders and their items in two queries, `orm.Expr` to add to the stock in SQL, totals per member with `GroupBy`, `Having` and `Into`, a report with a `JOIN` written in SQL and read into maps, both through a handle made with `orm.ReadOnly()` |
 | `shop_test.go` | the API tested against a real database with `app.Test` |
 
 The user and password are for the demo. The test drops the example's tables, so
@@ -203,6 +204,7 @@ api 127.0.0.1:8080/tasks -d '{"title":"Pay rent","list":"home","priority":1}'
 api '127.0.0.1:8080/tasks?list=home&q=milk&sort=-due_on'   # any of these, or none
 api 127.0.0.1:8080/tasks/next                              # the most urgent
 api -X PATCH 127.0.0.1:8080/tasks/1 -d '{"done":true}'     # this field only
+api 127.0.0.1:8080/lists                                   # open and done, for every list
 api -X POST 127.0.0.1:8080/lists/home/finish               # all of a list
 api -X DELETE 127.0.0.1:8080/lists/home/done
 ```
@@ -211,7 +213,7 @@ api -X DELETE 127.0.0.1:8080/lists/home/done
 |---|---|
 | `main.go` | the DSN SQLite needs, `orm.AutoMigrate` for a table that grows with its struct |
 | `models.go` | a struct with a size, an index and a list of allowed values |
-| `handlers.go` | conditions added only when the client asks for them, a sort from a list of allowed columns, a page and its total, `First`, `Find`, `Insert`, and changing or deleting many rows |
+| `handlers.go` | conditions added only when the client asks for them, a sort from a list of allowed columns, a page and its total, `First`, `Find`, `Insert`, counts per list with `GroupBy`, and changing or deleting many rows |
 | `tasks_test.go` | the API tested against a file of its own with `app.Test` |
 
 The data is in `tasks.db`; `DB_FILE` names another file. `q = q.Eq(...)` returns a new

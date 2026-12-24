@@ -78,7 +78,7 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 	app.Use(middleware.Recover())
 
 	s := &shop{db: db, reports: orm.New(sqlDB, orm.Postgres, orm.ReadOnly())}
-	app.GET("/products", s.listProducts)
+	app.GET("/products", s.listProducts, dbErrors)
 
 	// Two demo users; a real app checks a JWT or a session here.
 	api := app.Group("", middleware.BasicAuth(middleware.BasicAuthConfig{
@@ -93,5 +93,6 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 	api.POST("/orders", s.addOrder)
 	api.POST("/products/:code/restock", s.restockProduct)
 	api.GET("/reports/sales", s.salesReport)
+	api.GET("/reports/members", s.bestMembers)
 	return app, nil
 }

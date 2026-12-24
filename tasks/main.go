@@ -56,6 +56,7 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 	app.GET("/tasks/:id", t.get)
 	app.PATCH("/tasks/:id", t.change)
 	app.DELETE("/tasks/:id", t.remove)
+	app.GET("/lists", t.lists)
 	app.POST("/lists/:list/finish", t.finish)
 	app.DELETE("/lists/:list/done", t.clear)
 	return app, nil

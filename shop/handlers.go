@@ -1,18 +1,21 @@
 package main
 
 import (
-	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/goichi-dev/goichi"
 	orm "github.com/goichi-dev/goichi-orm"
 	"github.com/goichi-dev/goichi/middleware"
 )
 
-const perPage = 20
+const (
+	perPage = 20
+	maxPage = 1_000_000
+)
 
 // reports is a handle that only reads: a report cannot change a row, even by
 // mistake.
@@ -66,6 +69,7 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 	return func(c *goichi.Context) error {
 		err := next(c)
 		var short outOfStock
+		var state interface{ SQLState() string }
 		switch {
 		case err == nil:
 			return nil
@@ -83,6 +87,9 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 			return conflict(c, "there is no such member")
 		case errors.As(err, &short):
 			return conflict(c, short.Error())
+		case errors.As(err, &state) && strings.HasPrefix(state.SQLState(), "22"):
+			// Such as text with a zero byte, or that is not UTF-8.
+			return c.BadRequest("the database cannot take that value")
 		}
 		return err
 	}
@@ -100,25 +107,19 @@ func id(c *goichi.Context) int64 {
 // listMembers searches and sorts by what the client asks for without joining
 // strings into SQL: GET /members?name=an&sort=-created_at&page=2
 func (s *shop) listMembers(c *goichi.Context) error {
-	var f orm.Filter
+	q := s.db.From[Member]()
 	if name := c.Query("name"); name != "" {
-		f.Add("name ILIKE ?", orm.EscapeLike(name)+"%")
+		q = q.Where("name ILIKE ?", orm.EscapeLike(name)+"%")
 	}
 	if email := c.Query("email"); email != "" {
-		f.Add("LOWER(email) = LOWER(?)", email)
+		q = q.Where("LOWER(email) = LOWER(?)", email)
 	}
-	total, err := orm.Get[int](c.Context(), s.db, "SELECT COUNT(*) FROM members WHERE ?", f)
+	page := min(max(c.QueryInt("page", 1), 1), maxPage)
+	members, total, err := q.SortBy(c.Query("sort"), "name", "created_at").Page(c.Context(), page, perPage)
 	if err != nil {
 		return err
 	}
-	page := max(c.QueryInt("page", 1), 1)
-	members, err := orm.Select[Member](c.Context(), s.db,
-		"SELECT * FROM members WHERE ? ORDER BY ?, id LIMIT ? OFFSET ?",
-		f, orm.Sort(cmp.Or(c.Query("sort"), "name"), "name", "created_at"), perPage, (page-1)*perPage)
-	if err != nil {
-		return err
-	}
-	return goichi.SendPage(c, members, page, perPage, total)
+	return goichi.SendPage(c, members, page, perPage, int(total))
 }
 
 func (s *shop) addMember(c *goichi.Context) error {
@@ -127,14 +128,14 @@ func (s *shop) addMember(c *goichi.Context) error {
 		return err
 	}
 	m := Member{Email: req.Email, Name: req.Name, Birthday: req.Birthday}
-	if err := orm.Insert(c.Context(), s.db, &m); err != nil {
+	if err := s.db.Insert(c.Context(), &m); err != nil {
 		return err
 	}
 	return c.Created(m)
 }
 
 func (s *shop) getMember(c *goichi.Context) error {
-	m, err := orm.Find[Member](c.Context(), s.db, id(c))
+	m, err := s.db.Find[Member](c.Context(), id(c))
 	if err != nil {
 		return err
 	}
@@ -148,7 +149,7 @@ func (s *shop) changeMember(c *goichi.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return err
 	}
-	m, err := orm.Find[Member](c.Context(), s.db, id(c))
+	m, err := s.db.Find[Member](c.Context(), id(c))
 	if err != nil {
 		return err
 	}
@@ -165,7 +166,7 @@ func (s *shop) changeMember(c *goichi.Context) error {
 	if len(columns) == 0 {
 		return c.UnprocessableEntity("nothing to change")
 	}
-	if _, err := orm.Update(c.Context(), s.db, &m, columns...); err != nil {
+	if _, err := s.db.Update(c.Context(), &m, columns...); err != nil {
 		return err
 	}
 	return c.Ok(m)
@@ -173,12 +174,12 @@ func (s *shop) changeMember(c *goichi.Context) error {
 
 // deleteMember needs the version too: DELETE /members/7?version=3
 func (s *shop) deleteMember(c *goichi.Context) error {
-	m, err := orm.Find[Member](c.Context(), s.db, id(c))
+	m, err := s.db.Find[Member](c.Context(), id(c))
 	if err != nil {
 		return err
 	}
 	m.Version = int64(c.QueryInt("version", 0))
-	if _, err := orm.Delete(c.Context(), s.db, &m); err != nil {
+	if _, err := s.db.Delete(c.Context(), &m); err != nil {
 		return err
 	}
 	return c.NoContent()
@@ -187,11 +188,11 @@ func (s *shop) deleteMember(c *goichi.Context) error {
 // listProducts lists them all, or those with a tag: GET /products?tag=drink.
 // ?? is Postgres's ? operator, written twice so it is not a placeholder.
 func (s *shop) listProducts(c *goichi.Context) error {
-	var f orm.Filter
+	q := s.db.From[Product]()
 	if tag := c.Query("tag"); tag != "" {
-		f.Add("tags ?? ?", tag)
+		q = q.Where("tags ?? ?", tag)
 	}
-	products, err := orm.Select[Product](c.Context(), s.db, "SELECT * FROM products WHERE ? ORDER BY name", f)
+	products, err := q.OrderBy("name").All(c.Context())
 	if err != nil {
 		return err
 	}
@@ -205,26 +206,26 @@ func (s *shop) restockProduct(c *goichi.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return err
 	}
-	n, err := orm.UpdateWhere[Product](c.Context(), s.db,
-		map[string]any{"stock": orm.Expr("stock + ?", req.Add)}, "code = ?", c.Param("code"))
+	n, err := s.db.From[Product]().Eq("code", c.Param("code")).
+		Update(c.Context(), map[string]any{"stock": orm.Expr("stock + ?", req.Add)})
 	if err != nil {
 		return err
 	}
 	if n == 0 {
 		return sql.ErrNoRows
 	}
-	p, err := orm.Find[Product](c.Context(), s.db, c.Param("code"))
+	p, err := s.db.Find[Product](c.Context(), c.Param("code"))
 	if err != nil {
 		return err
 	}
 	return c.Ok(p)
 }
 
-// salesReport has columns of its own, not a model's, so it reads rows into
+// salesReport joins two tables, so it is written in SQL, and reads rows into
 // maps. SUM of a BIGINT is a NUMERIC in Postgres, which comes back as a string
 // so that no digit is lost; the cast makes it a number.
 func (s *shop) salesReport(c *goichi.Context) error {
-	rows, err := orm.Select[map[string]any](c.Context(), s.reports, `SELECT p.code, p.name,
+	rows, err := s.reports.Select[map[string]any](c.Context(), `SELECT p.code, p.name,
 		COALESCE(SUM(i.quantity), 0)::bigint AS sold, COALESCE(SUM(i.quantity * i.price), 0)::bigint AS revenue
 		FROM products p LEFT JOIN order_items i ON i.product_code = p.code
 		GROUP BY p.code, p.name ORDER BY revenue DESC, p.code`)
@@ -234,9 +235,29 @@ func (s *shop) salesReport(c *goichi.Context) error {
 	return c.Ok(rows)
 }
 
+type memberTotal struct {
+	MemberID int64    `json:"member_id"`
+	Orders   int64    `json:"orders"`
+	Spent    int64    `json:"spent"`
+	Last     orm.Date `json:"last"`
+}
+
+// bestMembers is one row for each member with orders, those who spent the most
+// first: GET /reports/members?orders=2 leaves out those with fewer than 2.
+func (s *shop) bestMembers(c *goichi.Context) error {
+	totals, err := s.reports.From[Order]().
+		GroupBy("member_id").Having("COUNT(*) >= ?", c.QueryInt("orders", 1)).
+		OrderBy("spent DESC").Limit(10).
+		Into[memberTotal](c.Context(), "COUNT(*) AS orders, SUM(total) AS spent, MAX(created_at)::date AS last")
+	if err != nil {
+		return err
+	}
+	return c.Ok(totals)
+}
+
 // addOrder takes the stock and writes the order and its items together, or
 // nothing at all. Two orders for the last cake wait for each other on
-// FOR UPDATE; a deadlock runs the function again.
+// ForUpdate; a deadlock runs the function again.
 func (s *shop) addOrder(c *goichi.Context) error {
 	var req newOrder
 	if err := c.Bind(&req); err != nil {
@@ -256,8 +277,7 @@ func (s *shop) addOrder(c *goichi.Context) error {
 	var o Order
 	err := s.db.TxRetry(ctx, 3, func(tx *orm.DB) error {
 		o = Order{MemberID: req.MemberID}
-		products, err := orm.Select[Product](ctx, tx,
-			"SELECT * FROM products WHERE code IN (?) ORDER BY code FOR UPDATE", codes)
+		products, err := tx.From[Product]().In("code", codes).OrderBy("code").ForUpdate().All(ctx)
 		if err != nil {
 			return err
 		}
@@ -274,16 +294,16 @@ func (s *shop) addOrder(c *goichi.Context) error {
 			o.Total += n * p.Price
 			o.Items = append(o.Items, OrderItem{ProductCode: p.Code, Quantity: n, Price: p.Price})
 		}
-		if err := orm.UpsertAll(ctx, tx, products, orm.OnConflict("code").DoUpdate("stock")); err != nil {
+		if err := tx.UpsertAll(ctx, products, orm.OnConflict("code").DoUpdate("stock")); err != nil {
 			return err
 		}
-		if err := orm.Insert(ctx, tx, &o); err != nil {
+		if err := tx.Insert(ctx, &o); err != nil {
 			return err
 		}
 		for i := range o.Items {
 			o.Items[i].OrderID = o.ID
 		}
-		return orm.InsertAll(ctx, tx, o.Items)
+		return tx.InsertAll(ctx, o.Items)
 	})
 	if err != nil {
 		return err
@@ -294,8 +314,7 @@ func (s *shop) addOrder(c *goichi.Context) error {
 // memberOrders reads the orders and then the items of all of them with one
 // more query, not one for every order.
 func (s *shop) memberOrders(c *goichi.Context) error {
-	orders, err := orm.Select[Order](c.Context(), s.db,
-		"SELECT * FROM orders WHERE member_id = ? ORDER BY id DESC LIMIT ?", id(c), perPage)
+	orders, err := s.db.From[Order]().Eq("member_id", id(c)).OrderBy("id DESC").Limit(perPage).All(c.Context())
 	if err != nil {
 		return err
 	}
