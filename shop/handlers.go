@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/goichi-dev/goichi"
 	orm "github.com/goichi-dev/goichi-orm"
@@ -69,7 +68,6 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 	return func(c *goichi.Context) error {
 		err := next(c)
 		var short outOfStock
-		var state interface{ SQLState() string }
 		switch {
 		case err == nil:
 			return nil
@@ -87,7 +85,7 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 			return conflict(c, "there is no such member")
 		case errors.As(err, &short):
 			return conflict(c, short.Error())
-		case errors.As(err, &state) && strings.HasPrefix(state.SQLState(), "22"):
+		case errors.Is(err, orm.ErrValue):
 			// Such as text with a zero byte, or that is not UTF-8.
 			return c.BadRequest("the database cannot take that value")
 		}

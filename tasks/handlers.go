@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/goichi-dev/goichi"
@@ -42,6 +41,8 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 			return c.NotFound("not found")
 		case errors.Is(err, orm.ErrSort):
 			return c.BadRequest("cannot sort by that")
+		case errors.Is(err, orm.ErrValue):
+			return c.BadRequest("the database cannot take that value")
 		}
 		return err
 	}
@@ -60,9 +61,6 @@ func (t *tasks) list(c *goichi.Context) error {
 		q = q.Eq("list", list)
 	}
 	if text := c.Query("q"); text != "" {
-		if strings.Contains(text, "\x00") {
-			return c.BadRequest("cannot search for that")
-		}
 		q = q.Contains("title", text)
 	}
 	if c.Query("open") == "1" {

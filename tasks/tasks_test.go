@@ -45,7 +45,7 @@ func TestTasks(t *testing.T) {
 		{"GET", "/tasks?sort=title;drop", "", 400, "cannot sort"},
 		{"GET", "/tasks?list=home'%20OR%201=1--", "", 200, `"total":0`},
 		{"GET", "/tasks?page=9223372036854775807", "", 200, `"items":[]`},
-		{"GET", "/tasks?q=%00", "", 400, "cannot search"},
+		{"GET", "/tasks?q=%00", "", 400, "cannot take"},
 		{"GET", "/tasks?list=%FF", "", 200, `"total":0`},
 		{"GET", "/tasks?page=9", "", 200, `"total":3`},
 		{"PATCH", "/tasks/1", `{"done":true}`, 200, `"title":"Buy milk","list":"home","priority":2,"done":true`},
