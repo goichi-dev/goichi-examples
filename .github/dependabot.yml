@@ -16,6 +16,14 @@ updates:
     commit-message:
       prefix: Update
 
+  - package-ecosystem: gomod
+    directory: /tasks
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: Update
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
