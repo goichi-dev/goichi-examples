@@ -55,5 +55,7 @@ func main() {
 	})
 	app.POST("/reports", goichi.WrapHTTP(report), middleware.JWT(middleware.JWTConfig{Secret: internal.Secret}))
 
-	log.Fatal(app.Listen(":8080"))
+	if err := app.Listen(":8080"); err != nil {
+		log.Fatal(err)
+	}
 }

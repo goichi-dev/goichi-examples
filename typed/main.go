@@ -79,7 +79,9 @@ func main() {
 	goichi.Delete(app, "/books/:id", deleteBook).Summary("Remove a book").Tags("Books")
 
 	log.Println("typed example on http://127.0.0.1:8080, docs at /docs")
-	log.Fatal(app.Listen("127.0.0.1:8080"))
+	if err := app.Listen("127.0.0.1:8080"); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func listBooks(c *goichi.Context, in ListBooks) (Page, error) {
