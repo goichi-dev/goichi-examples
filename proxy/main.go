@@ -189,7 +189,9 @@ func main() {
 	})
 
 	log.Println("proxy example on http://127.0.0.1:8080  (db proxy on tcp://127.0.0.1:9300)")
-	log.Fatal(app.Listen(":8080"))
+	if err := app.Listen(":8080"); err != nil {
+		log.Fatal(err)
+	}
 }
 
 // startUpstreams runs the services this example proxies to. A real deployment

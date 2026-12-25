@@ -73,5 +73,7 @@ func main() {
 		log.Printf("certificates ready for %s", strings.Join(hosts, ", "))
 	}()
 
-	log.Fatal(app.Listen(":443"))
+	if err := app.Listen(":443"); err != nil {
+		log.Fatal(err)
+	}
 }
