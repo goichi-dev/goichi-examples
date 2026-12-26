@@ -38,7 +38,7 @@ func main() {
 	app.EnableHealthCheck("/health")
 
 	// 1. REST — login issues a real HS256 token signed with JWT_SECRET.
-	app.POST("/login", func(c *goichi.Context) error {
+	app.POST("/login", func(c goichi.Context) error {
 		var req internal.LoginRequest
 		if err := c.Bind(&req); err != nil {
 			return c.BadRequest(err.Error())

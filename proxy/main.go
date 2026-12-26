@@ -97,10 +97,10 @@ func main() {
 	app.ANY("/tenant/*", nil, proxy.New(proxy.Config{
 		Target:      "http://" + backendA,
 		StripPrefix: "/tenant",
-		ModifyRequest: func(c *goichi.Context, req *fasthttp.Request) {
+		ModifyRequest: func(c goichi.Context, req *fasthttp.Request) {
 			req.Header.Set("X-Tenant-ID", c.QueryDefault("tenant", "public"))
 		},
-		ModifyResponse: func(c *goichi.Context, res *fasthttp.Response) {
+		ModifyResponse: func(c goichi.Context, res *fasthttp.Response) {
 			res.Header.Set("X-Served-Via", "goichi-proxy")
 		},
 	}))
@@ -169,7 +169,7 @@ func main() {
 	app.RegisterProtocol(db)
 
 	// Report what the proxy pools look like right now.
-	app.GET("/proxy/stats", func(c *goichi.Context) error {
+	app.GET("/proxy/stats", func(c goichi.Context) error {
 		active, total := db.Stats()
 		targets := make([]map[string]any, 0)
 		for _, t := range db.Targets() {

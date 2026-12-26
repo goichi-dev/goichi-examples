@@ -83,11 +83,11 @@ func main() {
 	app.Use(middleware.ETag())
 	app.EnableHealthCheck("/health")
 
-	app.GET("/", func(c *goichi.Context) error {
+	app.GET("/", func(c goichi.Context) error {
 		return c.SendFS(static, "index.html")
 	})
 
-	app.POST("/login", func(c *goichi.Context) error {
+	app.POST("/login", func(c goichi.Context) error {
 		var form LoginForm
 		if err := c.Bind(&form); err != nil {
 			return c.BadRequest(err.Error())
@@ -103,7 +103,7 @@ func main() {
 		return nil
 	})
 
-	app.GET("/me", func(c *goichi.Context) error {
+	app.GET("/me", func(c goichi.Context) error {
 		user, ok := currentUser(c)
 		if !ok {
 			return c.Unauthorized("not signed in")
@@ -111,12 +111,12 @@ func main() {
 		return c.Ok(map[string]string{"user": user})
 	})
 
-	app.POST("/logout", func(c *goichi.Context) error {
+	app.POST("/logout", func(c goichi.Context) error {
 		session.Get(c).Destroy()
 		return c.Redirect("/", goichi.StatusSeeOther)
 	})
 
-	app.POST("/upload", func(c *goichi.Context) error {
+	app.POST("/upload", func(c goichi.Context) error {
 		if _, ok := currentUser(c); !ok {
 			return c.Unauthorized("not signed in")
 		}
@@ -140,7 +140,7 @@ func main() {
 		return c.Created(map[string]string{"id": id, "download": "/files/" + id})
 	})
 
-	app.GET("/files/:id", func(c *goichi.Context) error {
+	app.GET("/files/:id", func(c goichi.Context) error {
 		mu.RLock()
 		f, ok := uploads[c.Param("id")]
 		mu.RUnlock()
@@ -150,7 +150,7 @@ func main() {
 		return c.Download(uploadDir, f.StoredName, f.OriginalName)
 	})
 
-	app.GET("/events", func(c *goichi.Context) error {
+	app.GET("/events", func(c goichi.Context) error {
 		return c.SSE(func(s *goichi.SSEStream) error {
 			ticker := time.NewTicker(time.Second)
 			defer ticker.Stop()
@@ -167,7 +167,7 @@ func main() {
 		})
 	})
 
-	app.GET("/slow", func(c *goichi.Context) error {
+	app.GET("/slow", func(c goichi.Context) error {
 		select {
 		case <-time.After(time.Duration(c.QueryInt("ms", 100)) * time.Millisecond):
 			return c.Ok(map[string]string{"status": "done"})
@@ -176,7 +176,7 @@ func main() {
 		}
 	}, middleware.Timeout(time.Second))
 
-	app.GET("/whoami", func(c *goichi.Context) error {
+	app.GET("/whoami", func(c goichi.Context) error {
 		return c.Ok(map[string]string{"ip": c.ClientIP().String()})
 	})
 
@@ -187,7 +187,7 @@ func main() {
 	admin := app.Group("/admin", middleware.BasicAuth(middleware.BasicAuthConfig{
 		Users: map[string]string{"admin": envOr("ADMIN_PASSWORD", "dev-admin-password")},
 	}))
-	admin.GET("/stats", func(c *goichi.Context) error {
+	admin.GET("/stats", func(c goichi.Context) error {
 		mu.RLock()
 		defer mu.RUnlock()
 		return c.Ok(map[string]any{
@@ -213,7 +213,7 @@ func sessionStore() session.Store {
 	return session.NewMemoryStore()
 }
 
-func currentUser(c *goichi.Context) (string, bool) {
+func currentUser(c goichi.Context) (string, bool) {
 	var user string
 	ok, err := session.Get(c).Get("user", &user)
 	return user, ok && err == nil

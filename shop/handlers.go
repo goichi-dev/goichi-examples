@@ -53,7 +53,7 @@ func (e outOfStock) Error() string { return fmt.Sprintf("only %d of %s left", e.
 // asUser gives every query of the request the signed-in user, which the ORM
 // writes to created_by and updated_by, and counts its queries for OnRepeat.
 func asUser(next goichi.Handler) goichi.Handler {
-	return func(c *goichi.Context) error {
+	return func(c goichi.Context) error {
 		user, _ := c.Get(middleware.BasicAuthUserKey).(string)
 		c.SetContext(orm.WithUser(orm.WatchRepeats(c.Context()), user))
 		return next(c)
@@ -63,7 +63,7 @@ func asUser(next goichi.Handler) goichi.Handler {
 // dbErrors turns what the database refused into an answer, in one place. Other
 // errors go on to goichi: 400 and 422 from Bind, 500 for the rest.
 func dbErrors(next goichi.Handler) goichi.Handler {
-	return func(c *goichi.Context) error {
+	return func(c goichi.Context) error {
 		err := next(c)
 		var short outOfStock
 		switch {
@@ -88,18 +88,18 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 	}
 }
 
-func conflict(c *goichi.Context, msg string) error {
+func conflict(c goichi.Context, msg string) error {
 	return c.Status(goichi.StatusConflict).JSON(map[string]string{"error": msg})
 }
 
-func id(c *goichi.Context) int64 {
+func id(c goichi.Context) int64 {
 	n, _ := strconv.ParseInt(c.Param("id"), 10, 64)
 	return n
 }
 
 // listMembers searches and sorts by what the client asks for without joining
 // strings into SQL: GET /members?name=an&sort=-created_at&page=2
-func (s *shop) listMembers(c *goichi.Context) error {
+func (s *shop) listMembers(c goichi.Context) error {
 	var f orm.Filter
 	if name := c.Query("name"); name != "" {
 		f.Add("name ILIKE ?", orm.EscapeLike(name)+"%")
@@ -121,7 +121,7 @@ func (s *shop) listMembers(c *goichi.Context) error {
 	return goichi.SendPage(c, members, page, perPage, total)
 }
 
-func (s *shop) addMember(c *goichi.Context) error {
+func (s *shop) addMember(c goichi.Context) error {
 	var req newMember
 	if err := c.Bind(&req); err != nil {
 		return err
@@ -133,7 +133,7 @@ func (s *shop) addMember(c *goichi.Context) error {
 	return c.Created(m)
 }
 
-func (s *shop) getMember(c *goichi.Context) error {
+func (s *shop) getMember(c goichi.Context) error {
 	m, err := orm.Find[Member](c.Context(), s.db, id(c))
 	if err != nil {
 		return err
@@ -143,7 +143,7 @@ func (s *shop) getMember(c *goichi.Context) error {
 
 // changeMember writes only the fields the client sent. The version it read
 // comes back with them, so a change made in between is a 409, not lost.
-func (s *shop) changeMember(c *goichi.Context) error {
+func (s *shop) changeMember(c goichi.Context) error {
 	var req memberChange
 	if err := c.Bind(&req); err != nil {
 		return err
@@ -172,7 +172,7 @@ func (s *shop) changeMember(c *goichi.Context) error {
 }
 
 // deleteMember needs the version too: DELETE /members/7?version=3
-func (s *shop) deleteMember(c *goichi.Context) error {
+func (s *shop) deleteMember(c goichi.Context) error {
 	m, err := orm.Find[Member](c.Context(), s.db, id(c))
 	if err != nil {
 		return err
@@ -186,7 +186,7 @@ func (s *shop) deleteMember(c *goichi.Context) error {
 
 // listProducts lists them all, or those with a tag: GET /products?tag=drink.
 // ?? is Postgres's ? operator, written twice so it is not a placeholder.
-func (s *shop) listProducts(c *goichi.Context) error {
+func (s *shop) listProducts(c goichi.Context) error {
 	var f orm.Filter
 	if tag := c.Query("tag"); tag != "" {
 		f.Add("tags ?? ?", tag)
@@ -200,7 +200,7 @@ func (s *shop) listProducts(c *goichi.Context) error {
 
 // restockProduct adds to the stock in the database itself, so two deliveries
 // booked at once both count: POST /products/cake/restock {"add":5}
-func (s *shop) restockProduct(c *goichi.Context) error {
+func (s *shop) restockProduct(c goichi.Context) error {
 	var req restock
 	if err := c.Bind(&req); err != nil {
 		return err
@@ -223,7 +223,7 @@ func (s *shop) restockProduct(c *goichi.Context) error {
 // salesReport has columns of its own, not a model's, so it reads rows into
 // maps. SUM of a BIGINT is a NUMERIC in Postgres, which comes back as a string
 // so that no digit is lost; the cast makes it a number.
-func (s *shop) salesReport(c *goichi.Context) error {
+func (s *shop) salesReport(c goichi.Context) error {
 	rows, err := orm.Select[map[string]any](c.Context(), s.reports, `SELECT p.code, p.name,
 		COALESCE(SUM(i.quantity), 0)::bigint AS sold, COALESCE(SUM(i.quantity * i.price), 0)::bigint AS revenue
 		FROM products p LEFT JOIN order_items i ON i.product_code = p.code
@@ -237,7 +237,7 @@ func (s *shop) salesReport(c *goichi.Context) error {
 // addOrder takes the stock and writes the order and its items together, or
 // nothing at all. Two orders for the last cake wait for each other on
 // FOR UPDATE; a deadlock runs the function again.
-func (s *shop) addOrder(c *goichi.Context) error {
+func (s *shop) addOrder(c goichi.Context) error {
 	var req newOrder
 	if err := c.Bind(&req); err != nil {
 		return err
@@ -293,7 +293,7 @@ func (s *shop) addOrder(c *goichi.Context) error {
 
 // memberOrders reads the orders and then the items of all of them with one
 // more query, not one for every order.
-func (s *shop) memberOrders(c *goichi.Context) error {
+func (s *shop) memberOrders(c goichi.Context) error {
 	orders, err := orm.Select[Order](c.Context(), s.db,
 		"SELECT * FROM orders WHERE member_id = ? ORDER BY id DESC LIMIT ?", id(c), perPage)
 	if err != nil {

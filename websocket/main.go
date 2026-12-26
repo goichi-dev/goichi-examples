@@ -40,7 +40,7 @@ func main() {
 	app.RegisterProtocol(ws)
 
 	// Push a message to every connected client.
-	app.POST("/broadcast", func(c *goichi.Context) error {
+	app.POST("/broadcast", func(c goichi.Context) error {
 		body := c.RequestCtx.PostBody()
 		if len(body) == 0 {
 			return c.BadRequest("empty body")
@@ -64,7 +64,7 @@ func main() {
 		}
 	})).Summary("Echo in a room").Tags("WebSocket")
 
-	app.GET("/clients", func(c *goichi.Context) error {
+	app.GET("/clients", func(c goichi.Context) error {
 		ids := make([]string, 0, len(ws.GetConnections()))
 		for id := range ws.GetConnections() {
 			ids = append(ids, id)
