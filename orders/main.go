@@ -106,7 +106,13 @@ func main() {
 			return err
 		}
 		mu.Lock()
-		o := &Order{ID: nextID, Product: req.Product, Quantity: req.Quantity, Total: products[req.Product].Price * req.Quantity, Status: "awaiting_payment"}
+		o := &Order{
+			ID:       nextID,
+			Product:  req.Product,
+			Quantity: req.Quantity,
+			Total:    products[req.Product].Price * req.Quantity,
+			Status:   "awaiting_payment",
+		}
 		orders[o.ID] = o
 		nextID++
 		mu.Unlock()
