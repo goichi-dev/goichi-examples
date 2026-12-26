@@ -43,7 +43,10 @@ func main() {
 	// a second one with ADDR=127.0.0.1:8081 and post to either.
 	cfg := pubsub.Config{OnError: func(err error) { log.Printf("pubsub broker: %v", err) }}
 	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
-		cfg.Broker = redisbroker.New(redis.NewClient(&redis.Options{Addr: addr}), redisbroker.WithPrefix("pubsub-example:"))
+		cfg.Broker = redisbroker.New(
+			redis.NewClient(&redis.Options{Addr: addr}),
+			redisbroker.WithPrefix("pubsub-example:"),
+		)
 	}
 	hub := pubsub.New(cfg)
 	defer hub.Close()
@@ -102,7 +105,12 @@ func main() {
 		if err := c.Bind(&msg); err != nil {
 			return err
 		}
-		data, err := json.Marshal(ChatEvent{Name: msg.Name, Text: msg.Text, Time: time.Now().Format(time.RFC3339), Instance: instance})
+		data, err := json.Marshal(ChatEvent{
+			Name:     msg.Name,
+			Text:     msg.Text,
+			Time:     time.Now().Format(time.RFC3339),
+			Instance: instance,
+		})
 		if err != nil {
 			return err
 		}

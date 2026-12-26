@@ -53,7 +53,9 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"report": r.FormValue("name"), "status": "queued"})
 	})
-	app.POST("/reports", goichi.WrapHTTP(report), middleware.JWT(middleware.JWTConfig{Secret: internal.Secret}))
+	app.POST("/reports", goichi.WrapHTTP(report),
+		middleware.JWT(middleware.JWTConfig{Secret: internal.Secret}),
+	)
 
 	if err := app.Listen(":8080"); err != nil {
 		log.Fatal(err)

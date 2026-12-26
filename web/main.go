@@ -127,9 +127,13 @@ func main() {
 		stored, err := c.SaveUpload(form.File, uploadDir, uploadRules)
 		switch {
 		case errors.Is(err, goichi.ErrUploadTooLarge):
-			return c.Status(goichi.StatusRequestEntityTooLarge).JSON(map[string]string{"error": "file too large"})
+			return c.Status(goichi.StatusRequestEntityTooLarge).JSON(map[string]string{
+				"error": "file too large",
+			})
 		case errors.Is(err, goichi.ErrUploadType):
-			return c.Status(goichi.StatusUnsupportedMediaType).JSON(map[string]string{"error": "file type not allowed"})
+			return c.Status(goichi.StatusUnsupportedMediaType).JSON(map[string]string{
+				"error": "file type not allowed",
+			})
 		case err != nil:
 			return err
 		}
@@ -208,7 +212,10 @@ func main() {
 
 func sessionStore() session.Store {
 	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
-		return redisstore.New(redis.NewClient(&redis.Options{Addr: addr}), redisstore.WithPrefix("web-example:"))
+		return redisstore.New(
+			redis.NewClient(&redis.Options{Addr: addr}),
+			redisstore.WithPrefix("web-example:"),
+		)
 	}
 	return session.NewMemoryStore()
 }

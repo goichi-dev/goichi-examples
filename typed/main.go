@@ -66,7 +66,12 @@ var (
 func main() {
 	app := goichi.New(goichi.Config{
 		Server: goichi.ServerConfig{AppName: "TypedExample"},
-		Docs:   goichi.DocsConfig{Enable: true, Auto: true, Title: "Books", Desc: "Typed handlers with a document built from their types."},
+		Docs: goichi.DocsConfig{
+			Enable: true,
+			Auto:   true,
+			Title:  "Books",
+			Desc:   "Typed handlers with a document built from their types.",
+		},
 	})
 	app.Use(middleware.Logger())
 	app.Use(middleware.RequestID())
