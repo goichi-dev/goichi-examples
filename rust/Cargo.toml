@@ -10,8 +10,8 @@ publish = false
 async-graphql = "7.2.1"
 buffa = "0.9.2"
 connectrpc = { version = "0.10.0", default-features = false, features = ["gzip", "json"] }
-goichi = { version = "0.0.16", features = ["autotls", "connect", "graphql", "grpc", "httpclient-tls", "mcp", "mqtt", "proxy-tls"] }
-goichi-redis = "0.0.7"
+goichi = { version = "0.0.17", features = ["autotls", "connect", "graphql", "grpc", "httpclient-tls", "mcp", "mqtt", "proxy-tls"] }
+goichi-redis = "0.0.8"
 prost = "0.14.6"
 rmcp = { version = "3.12.1", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
 schemars = "1.2.3"
