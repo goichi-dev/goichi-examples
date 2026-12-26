@@ -34,7 +34,7 @@ func main() {
 
 	// goichi's middleware runs first: without a token the net/http handler is
 	// never reached. Get one with POST /login (admin / password).
-	app.POST("/login", func(c *goichi.Context) error {
+	app.POST("/login", func(c goichi.Context) error {
 		var req internal.LoginRequest
 		if err := c.Bind(&req); err != nil {
 			return c.BadRequest(err.Error())

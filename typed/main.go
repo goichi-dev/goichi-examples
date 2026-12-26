@@ -84,7 +84,7 @@ func main() {
 	}
 }
 
-func listBooks(c *goichi.Context, in ListBooks) (Page, error) {
+func listBooks(c goichi.Context, in ListBooks) (Page, error) {
 	mu.RLock()
 	defer mu.RUnlock()
 	out := Page{Books: []Book{}}
@@ -101,11 +101,11 @@ func listBooks(c *goichi.Context, in ListBooks) (Page, error) {
 	return out, nil
 }
 
-func booksByAuthor(c *goichi.Context, in ByAuthor) (Page, error) {
+func booksByAuthor(c goichi.Context, in ByAuthor) (Page, error) {
 	return listBooks(c, ListBooks{Author: in.Author, Limit: 100})
 }
 
-func getBook(c *goichi.Context, in BookID) (Book, error) {
+func getBook(c goichi.Context, in BookID) (Book, error) {
 	mu.RLock()
 	defer mu.RUnlock()
 	b, ok := books[in.ID]
@@ -115,7 +115,7 @@ func getBook(c *goichi.Context, in BookID) (Book, error) {
 	return b, nil
 }
 
-func createBook(c *goichi.Context, in NewBook) (goichi.Reply[Book], error) {
+func createBook(c goichi.Context, in NewBook) (goichi.Reply[Book], error) {
 	mu.Lock()
 	defer mu.Unlock()
 	for _, b := range books {
@@ -129,7 +129,7 @@ func createBook(c *goichi.Context, in NewBook) (goichi.Reply[Book], error) {
 	return goichi.Reply[Book]{Body: b}, nil
 }
 
-func updateBook(c *goichi.Context, in UpdateBook) (Book, error) {
+func updateBook(c goichi.Context, in UpdateBook) (Book, error) {
 	mu.Lock()
 	defer mu.Unlock()
 	b, ok := books[in.ID]
@@ -146,7 +146,7 @@ func updateBook(c *goichi.Context, in UpdateBook) (Book, error) {
 	return b, nil
 }
 
-func deleteBook(c *goichi.Context, in BookID) (struct{}, error) {
+func deleteBook(c goichi.Context, in BookID) (struct{}, error) {
 	mu.Lock()
 	defer mu.Unlock()
 	if _, ok := books[in.ID]; !ok {

@@ -80,7 +80,7 @@ func main() {
 	app.RegisterProtocol(mcpSrv)
 	app.RegisterProtocol(mcp.NewHTTPServer(mcpSrv, mcp.HTTPConfig{Enabled: true, Path: "/mcp"}))
 
-	app.GET("/mcp/tools", func(c *goichi.Context) error {
+	app.GET("/mcp/tools", func(c goichi.Context) error {
 		names := make([]string, 0, len(mcpSrv.GetTools()))
 		for name := range mcpSrv.GetTools() {
 			names = append(names, name)

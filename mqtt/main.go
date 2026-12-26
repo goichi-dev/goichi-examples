@@ -41,7 +41,7 @@ func main() {
 	}()
 
 	// Publish from REST: POST /publish?topic=sensors/temp with the payload as body.
-	app.POST("/publish", func(c *goichi.Context) error {
+	app.POST("/publish", func(c goichi.Context) error {
 		topic := c.QueryDefault("topic", "sensors/demo")
 		body := c.RequestCtx.PostBody()
 		if len(body) == 0 {
@@ -53,7 +53,7 @@ func main() {
 		return c.Ok(map[string]any{"topic": topic, "clients": broker.GetClientCount()})
 	}).Summary("Publish an MQTT message").Tags("MQTT")
 
-	app.GET("/mqtt/stats", func(c *goichi.Context) error {
+	app.GET("/mqtt/stats", func(c goichi.Context) error {
 		return c.Ok(map[string]any{
 			"clients": broker.GetClientCount(),
 			"running": broker.IsRunning(),
