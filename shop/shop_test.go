@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -22,15 +21,16 @@ func TestShop(t *testing.T) {
 	if dsn == "" {
 		t.Skip("SHOP_TEST_DATABASE_URL is not set")
 	}
-	db, err := sql.Open("pgx", dsn)
+	ctx := context.Background()
+	db, err := open(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if _, err := db.Exec("DROP TABLE IF EXISTS order_items, orders, products, members, goichi_orm_migrations"); err != nil {
+	if _, err := db.Exec(ctx, "DROP TABLE IF EXISTS order_items, orders, products, members, goichi_orm_migrations"); err != nil {
 		t.Fatal(err)
 	}
-	app, err := newApp(context.Background(), db)
+	app, err := newApp(ctx, db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,6 +68,14 @@ func TestShop(t *testing.T) {
 		{"", "GET", "/products?tag=drink", "", 200, `"tags":["drink"]`},
 		{"", "GET", "/products?tag=none", "", 200, "[]"},
 		{"ann", "GET", "/reports/sales", "", 200, `[{"code":"tea","name":"Thai tea","revenue":9000,"sold":2},{"code":"cake","name":"Coconut cake","revenue":6500,"sold":1},{"code":"coffee","name":"Iced coffee","revenue":0,"sold":0}]`},
+		{"ann", "GET", "/reports/members", "", 200, `[{"member_id":1,"orders":1,"spent":15500,"last":"`},
+		{"ann", "GET", "/reports/members?orders=2", "", 200, "[]"},
+		{"ann", "GET", "/members?page=9223372036854775807", "", 200, `"items":[]`},
+		{"ann", "GET", "/members?name=%00", "", 400, "cannot take"},
+		{"ann", "GET", "/members?name=%FF", "", 400, "cannot take"},
+		{"", "GET", "/products?tag=%00", "", 400, "cannot take"},
+		{"ann", "GET", "/members?page=9", "", 200, `"total":2`},
+		{"ann", "GET", "/members?email=DAO@example.com", "", 200, `"total":1`},
 		{"ann", "POST", "/products/coffee/restock", `{"add":5}`, 200, `"stock":105`},
 		{"ann", "POST", "/products/coffee/restock", `{"add":0}`, 422, ""},
 		{"ann", "POST", "/products/gold/restock", `{"add":5}`, 404, ""},

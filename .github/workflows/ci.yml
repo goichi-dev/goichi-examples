@@ -118,6 +118,33 @@ jobs:
       - name: test on Postgres
         run: go test -race ./...
 
+  tasks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tasks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          check-latest: true
+          cache: false
+      - name: no replace directive
+        run: "! grep '^replace ' go.mod"
+      - name: go mod tidy is clean
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+      - name: vet
+        run: |
+          go vet ./...
+          go tool ormvet ./...
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - name: test
+        run: go test -race ./...
+
   rust:
     runs-on: ubuntu-latest
     timeout-minutes: 30
