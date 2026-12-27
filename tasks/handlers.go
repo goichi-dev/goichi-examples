@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"database/sql"
 	"errors"
 	"strconv"
 	"time"
@@ -34,10 +33,10 @@ type taskChange struct {
 
 // dbErrors turns what the ORM says into an answer, in one place.
 func dbErrors(next goichi.Handler) goichi.Handler {
-	return func(c *goichi.Context) error {
+	return func(c goichi.Context) error {
 		err := next(c)
 		switch {
-		case errors.Is(err, sql.ErrNoRows):
+		case errors.Is(err, orm.ErrNoRows):
 			return c.NotFound("not found")
 		case errors.Is(err, orm.ErrSort):
 			return c.BadRequest("cannot sort by that")
@@ -48,14 +47,14 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 	}
 }
 
-func id(c *goichi.Context) int64 {
+func id(c goichi.Context) int64 {
 	n, _ := strconv.ParseInt(c.Param("id"), 10, 64)
 	return n
 }
 
 // list searches by what the client asks for:
 // GET /tasks?list=home&q=milk&open=1&late=1&sort=-due_on&page=2
-func (t *tasks) list(c *goichi.Context) error {
+func (t *tasks) list(c goichi.Context) error {
 	q := t.db.From[Task]()
 	if list := c.Query("list"); list != "" {
 		q = q.Eq("list", list)
@@ -79,7 +78,7 @@ func (t *tasks) list(c *goichi.Context) error {
 	return goichi.SendPage(c, rows, page, perPage, int(total))
 }
 
-func (t *tasks) add(c *goichi.Context) error {
+func (t *tasks) add(c goichi.Context) error {
 	var req newTask
 	if err := c.Bind(&req); err != nil {
 		return err
@@ -92,7 +91,7 @@ func (t *tasks) add(c *goichi.Context) error {
 }
 
 // next is the open task to do first: the most urgent, then the oldest.
-func (t *tasks) next(c *goichi.Context) error {
+func (t *tasks) next(c goichi.Context) error {
 	task, err := t.db.From[Task]().Eq("done", false).OrderBy("priority, id").First(c.Context())
 	if err != nil {
 		return err
@@ -100,7 +99,7 @@ func (t *tasks) next(c *goichi.Context) error {
 	return c.JSON(task)
 }
 
-func (t *tasks) get(c *goichi.Context) error {
+func (t *tasks) get(c goichi.Context) error {
 	task, err := t.db.Find[Task](c.Context(), id(c))
 	if err != nil {
 		return err
@@ -109,7 +108,7 @@ func (t *tasks) get(c *goichi.Context) error {
 }
 
 // change writes only the fields the client sent.
-func (t *tasks) change(c *goichi.Context) error {
+func (t *tasks) change(c goichi.Context) error {
 	var req taskChange
 	if err := c.Bind(&req); err != nil {
 		return err
@@ -145,13 +144,13 @@ func (t *tasks) change(c *goichi.Context) error {
 	return c.JSON(task)
 }
 
-func (t *tasks) remove(c *goichi.Context) error {
+func (t *tasks) remove(c goichi.Context) error {
 	n, err := t.db.From[Task]().Eq("id", id(c)).Delete(c.Context())
 	if err != nil {
 		return err
 	}
 	if n == 0 {
-		return sql.ErrNoRows
+		return orm.ErrNoRows
 	}
 	return c.NoContent()
 }
@@ -164,7 +163,7 @@ type listTotal struct {
 }
 
 // lists counts the tasks of every list, and gives the day the first open one is due.
-func (t *tasks) lists(c *goichi.Context) error {
+func (t *tasks) lists(c goichi.Context) error {
 	totals, err := t.db.From[Task]().GroupBy("list").OrderBy("open DESC, list").
 		Into[listTotal](c.Context(), `COUNT(CASE WHEN done THEN NULL ELSE 1 END) AS open,
 			COUNT(CASE WHEN done THEN 1 END) AS done, MIN(CASE WHEN done THEN NULL ELSE due_on END) AS due_on`)
@@ -175,7 +174,7 @@ func (t *tasks) lists(c *goichi.Context) error {
 }
 
 // finish marks every open task of a list as done.
-func (t *tasks) finish(c *goichi.Context) error {
+func (t *tasks) finish(c goichi.Context) error {
 	n, err := t.db.From[Task]().Eq("list", c.Param("list")).Eq("done", false).
 		Update(c.Context(), map[string]any{"done": true})
 	if err != nil {
@@ -185,7 +184,7 @@ func (t *tasks) finish(c *goichi.Context) error {
 }
 
 // clear removes the done tasks of a list.
-func (t *tasks) clear(c *goichi.Context) error {
+func (t *tasks) clear(c goichi.Context) error {
 	n, err := t.db.From[Task]().Eq("list", c.Param("list")).Eq("done", true).Delete(c.Context())
 	if err != nil {
 		return err

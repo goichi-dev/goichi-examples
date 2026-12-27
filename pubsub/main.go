@@ -43,7 +43,10 @@ func main() {
 	// a second one with ADDR=127.0.0.1:8081 and post to either.
 	cfg := pubsub.Config{OnError: func(err error) { log.Printf("pubsub broker: %v", err) }}
 	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
-		cfg.Broker = redisbroker.New(redis.NewClient(&redis.Options{Addr: addr}), redisbroker.WithPrefix("pubsub-example:"))
+		cfg.Broker = redisbroker.New(
+			redis.NewClient(&redis.Options{Addr: addr}),
+			redisbroker.WithPrefix("pubsub-example:"),
+		)
 	}
 	hub := pubsub.New(cfg)
 	defer hub.Close()
@@ -53,18 +56,18 @@ func main() {
 	app.Use(middleware.Recover())
 
 	page, _ := fs.Sub(static, "static")
-	app.GET("/", func(c *goichi.Context) error {
+	app.GET("/", func(c goichi.Context) error {
 		return c.SendFS(page, "index.html")
 	})
 
 	// The room comes from the URL, so it is checked before it becomes a topic:
 	// an app with private rooms checks here that the client may read it.
-	room := func(c *goichi.Context) (string, bool) {
+	room := func(c goichi.Context) (string, bool) {
 		r := c.Param("room")
 		return "room:" + r, roomName.MatchString(r)
 	}
 
-	app.GET("/rooms/:room/events", func(c *goichi.Context) error {
+	app.GET("/rooms/:room/events", func(c goichi.Context) error {
 		topic, ok := room(c)
 		if !ok {
 			return c.BadRequest("room names are 1-32 of a-z, 0-9 and -")
@@ -93,7 +96,7 @@ func main() {
 		})
 	})
 
-	app.POST("/rooms/:room", func(c *goichi.Context) error {
+	app.POST("/rooms/:room", func(c goichi.Context) error {
 		topic, ok := room(c)
 		if !ok {
 			return c.BadRequest("room names are 1-32 of a-z, 0-9 and -")
@@ -102,7 +105,12 @@ func main() {
 		if err := c.Bind(&msg); err != nil {
 			return err
 		}
-		data, err := json.Marshal(ChatEvent{Name: msg.Name, Text: msg.Text, Time: time.Now().Format(time.RFC3339), Instance: instance})
+		data, err := json.Marshal(ChatEvent{
+			Name:     msg.Name,
+			Text:     msg.Text,
+			Time:     time.Now().Format(time.RFC3339),
+			Instance: instance,
+		})
 		if err != nil {
 			return err
 		}

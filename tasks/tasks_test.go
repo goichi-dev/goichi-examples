@@ -13,7 +13,7 @@ import (
 )
 
 func TestTasks(t *testing.T) {
-	db, err := open(filepath.ToSlash(filepath.Join(t.TempDir(), "tasks.db")))
+	db, err := open(context.Background(), filepath.ToSlash(filepath.Join(t.TempDir(), "tasks.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

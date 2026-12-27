@@ -34,7 +34,7 @@ func main() {
 
 	// goichi's middleware runs first: without a token the net/http handler is
 	// never reached. Get one with POST /login (admin / password).
-	app.POST("/login", func(c *goichi.Context) error {
+	app.POST("/login", func(c goichi.Context) error {
 		var req internal.LoginRequest
 		if err := c.Bind(&req); err != nil {
 			return c.BadRequest(err.Error())
@@ -53,7 +53,11 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"report": r.FormValue("name"), "status": "queued"})
 	})
-	app.POST("/reports", goichi.WrapHTTP(report), middleware.JWT(middleware.JWTConfig{Secret: internal.Secret}))
+	app.POST("/reports", goichi.WrapHTTP(report),
+		middleware.JWT(middleware.JWTConfig{Secret: internal.Secret}),
+	)
 
-	log.Fatal(app.Listen(":8080"))
+	if err := app.Listen(":8080"); err != nil {
+		log.Fatal(err)
+	}
 }

@@ -97,10 +97,10 @@ func main() {
 	app.ANY("/tenant/*", nil, proxy.New(proxy.Config{
 		Target:      "http://" + backendA,
 		StripPrefix: "/tenant",
-		ModifyRequest: func(c *goichi.Context, req *fasthttp.Request) {
+		ModifyRequest: func(c goichi.Context, req *fasthttp.Request) {
 			req.Header.Set("X-Tenant-ID", c.QueryDefault("tenant", "public"))
 		},
-		ModifyResponse: func(c *goichi.Context, res *fasthttp.Response) {
+		ModifyResponse: func(c goichi.Context, res *fasthttp.Response) {
 			res.Header.Set("X-Served-Via", "goichi-proxy")
 		},
 	}))
@@ -169,7 +169,7 @@ func main() {
 	app.RegisterProtocol(db)
 
 	// Report what the proxy pools look like right now.
-	app.GET("/proxy/stats", func(c *goichi.Context) error {
+	app.GET("/proxy/stats", func(c goichi.Context) error {
 		active, total := db.Stats()
 		targets := make([]map[string]any, 0)
 		for _, t := range db.Targets() {
@@ -189,7 +189,9 @@ func main() {
 	})
 
 	log.Println("proxy example on http://127.0.0.1:8080  (db proxy on tcp://127.0.0.1:9300)")
-	log.Fatal(app.Listen(":8080"))
+	if err := app.Listen(":8080"); err != nil {
+		log.Fatal(err)
+	}
 }
 
 // startUpstreams runs the services this example proxies to. A real deployment

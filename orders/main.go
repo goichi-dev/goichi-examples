@@ -90,7 +90,7 @@ func main() {
 
 	// The menu changes rarely: every instance answers it from the cache for
 	// 30 seconds. generated_at shows when the answer was made.
-	app.GET("/products", func(c *goichi.Context) error {
+	app.GET("/products", func(c goichi.Context) error {
 		list := make([]Product, 0, len(products))
 		for _, id := range []string{"tea", "coffee", "cake"} {
 			list = append(list, products[id])
@@ -100,13 +100,19 @@ func main() {
 
 	// An order runs once per Idempotency-Key: a client that lost the answer
 	// sends the same request again and gets the same order, not a second one.
-	app.POST("/orders", func(c *goichi.Context) error {
+	app.POST("/orders", func(c goichi.Context) error {
 		var req OrderRequest
 		if err := c.Bind(&req); err != nil {
 			return err
 		}
 		mu.Lock()
-		o := &Order{ID: nextID, Product: req.Product, Quantity: req.Quantity, Total: products[req.Product].Price * req.Quantity, Status: "awaiting_payment"}
+		o := &Order{
+			ID:       nextID,
+			Product:  req.Product,
+			Quantity: req.Quantity,
+			Total:    products[req.Product].Price * req.Quantity,
+			Status:   "awaiting_payment",
+		}
 		orders[o.ID] = o
 		nextID++
 		mu.Unlock()
@@ -114,7 +120,7 @@ func main() {
 		return c.Created(o)
 	}, middleware.Idempotency(idem))
 
-	app.GET("/orders/:id", func(c *goichi.Context) error {
+	app.GET("/orders/:id", func(c goichi.Context) error {
 		id, _ := strconv.Atoi(c.Param("id"))
 		mu.Lock()
 		defer mu.Unlock()
@@ -129,7 +135,7 @@ func main() {
 	// signed with the secret and its timestamp is within five minutes; a
 	// provider may deliver the same event twice, so repeats are dropped by
 	// their webhook-id.
-	app.POST("/webhooks/payments", func(c *goichi.Context) error {
+	app.POST("/webhooks/payments", func(c goichi.Context) error {
 		var ev PaymentEvent
 		if err := c.Bind(&ev); err != nil {
 			return err

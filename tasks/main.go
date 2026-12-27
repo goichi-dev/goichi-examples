@@ -5,7 +5,6 @@ package main
 import (
 	"cmp"
 	"context"
-	"database/sql"
 	"log"
 	"os"
 
@@ -16,13 +15,14 @@ import (
 )
 
 func main() {
-	db, err := open(cmp.Or(os.Getenv("DB_FILE"), "tasks.db"))
+	ctx := context.Background()
+	db, err := open(ctx, cmp.Or(os.Getenv("DB_FILE"), "tasks.db"))
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
 
-	app, err := newApp(context.Background(), db)
+	app, err := newApp(ctx, db)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -33,13 +33,17 @@ func main() {
 	}
 }
 
-func open(file string) (*sql.DB, error) {
-	return sql.Open("sqlite", "file:"+file+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
+func open(ctx context.Context, file string) (*orm.DB, error) {
+	return orm.Open(
+		ctx,
+		"sqlite",
+		"file:"+file+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)",
+		orm.SQLite,
+	)
 }
 
 // newApp makes the table when it is missing and returns the app that serves it.
-func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
-	db := orm.New(sqlDB, orm.SQLite)
+func newApp(ctx context.Context, db *orm.DB) (*goichi.App, error) {
 	if err := orm.AutoMigrate(ctx, db, Task{}); err != nil {
 		return nil, err
 	}

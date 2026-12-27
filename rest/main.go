@@ -36,7 +36,7 @@ func main() {
 	app.EnableHealthCheck("/health")
 
 	// Public: exchange credentials for a token (admin / password).
-	app.POST("/login", func(c *goichi.Context) error {
+	app.POST("/login", func(c goichi.Context) error {
 		var req internal.LoginRequest
 		if err := c.Bind(&req); err != nil {
 			return c.BadRequest(err.Error())
@@ -55,7 +55,7 @@ func main() {
 	// Protected: every route below needs "Authorization: Bearer <token>".
 	api := app.Group("/api/v1", middleware.JWT(middleware.JWTConfig{Secret: internal.Secret}))
 
-	api.GET("/todos", func(c *goichi.Context) error {
+	api.GET("/todos", func(c goichi.Context) error {
 		mu.RLock()
 		defer mu.RUnlock()
 		list := make([]internal.Todo, 0, len(todos))
@@ -65,7 +65,7 @@ func main() {
 		return c.Ok(list)
 	}).Summary("List todos").Tags("Todos").ResponseModel([]internal.Todo{})
 
-	api.GET("/todos/:id", func(c *goichi.Context) error {
+	api.GET("/todos/:id", func(c goichi.Context) error {
 		mu.RLock()
 		defer mu.RUnlock()
 		t, ok := todos[c.ParamInt("id", 0)]
@@ -75,7 +75,7 @@ func main() {
 		return c.Ok(t)
 	}).Summary("Get one todo").Tags("Todos").ResponseModel(internal.Todo{})
 
-	api.POST("/todos", func(c *goichi.Context) error {
+	api.POST("/todos", func(c goichi.Context) error {
 		var t internal.Todo
 		if err := c.Bind(&t); err != nil {
 			return c.BadRequest(err.Error())
@@ -88,7 +88,7 @@ func main() {
 		return c.Created(t)
 	}).Summary("Create a todo").Tags("Todos").RequestModel(internal.Todo{}).ResponseModel(internal.Todo{})
 
-	api.DELETE("/todos/:id", func(c *goichi.Context) error {
+	api.DELETE("/todos/:id", func(c goichi.Context) error {
 		id := c.ParamInt("id", 0)
 		mu.Lock()
 		defer mu.Unlock()
@@ -100,7 +100,7 @@ func main() {
 	}).Summary("Delete a todo").Tags("Todos")
 
 	// Shows who the token belongs to.
-	api.GET("/me", func(c *goichi.Context) error {
+	api.GET("/me", func(c goichi.Context) error {
 		return c.Ok(c.JWT())
 	}).Summary("Current token claims").Tags("Authentication")
 

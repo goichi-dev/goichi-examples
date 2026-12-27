@@ -48,7 +48,7 @@ func main() {
 	}})
 	app.Use(middleware.Logger())
 	app.Use(middleware.Recover())
-	app.GET("/", func(c *goichi.Context) error {
+	app.GET("/", func(c goichi.Context) error {
 		return c.Ok(map[string]any{"host": string(c.RequestCtx.Host()), "tls": c.RequestCtx.IsTLS()})
 	})
 
@@ -73,5 +73,7 @@ func main() {
 		log.Printf("certificates ready for %s", strings.Join(hosts, ", "))
 	}()
 
-	log.Fatal(app.Listen(":443"))
+	if err := app.Listen(":443"); err != nil {
+		log.Fatal(err)
+	}
 }
