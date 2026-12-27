@@ -22,6 +22,7 @@ goichi-examples/
 ├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
 ├── shop/         a REST API on Postgres with goichi-orm (its own module)
 ├── tasks/        a to-do API on SQLite with goichi-orm, no server needed (its own module)
+├── worker/       a small API as a Cloudflare Worker (its own module)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -67,6 +68,7 @@ go run ./full
 
 `shop` needs a database: see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm).
 `tasks` is a module of its own and needs none: `cd tasks && go run .`.
+`worker` runs in wrangler: see [Worker: goichi on Cloudflare](#worker-goichi-on-cloudflare).
 
 Every example listens on `127.0.0.1:8080`, so run one at a time.
 
@@ -218,6 +220,35 @@ api -X DELETE 127.0.0.1:8080/lists/home/done
 
 The data is in `tasks.db`; `DB_FILE` names another file. `q = q.Eq(...)` returns a new
 query, and `go tool ormvet ./...` finds the places where the result was not kept.
+
+## Worker: goichi on Cloudflare
+
+The `worker` example is a price list and a quote behind an API key, compiled to
+WebAssembly and run as a Cloudflare Worker. It needs Node 22 or later for wrangler, and
+no account to try it: `wrangler dev` runs everything on your machine.
+
+```bash
+cd worker
+echo 'API_KEY=dev-key' > .dev.vars
+npx wrangler dev            # builds with `go run ./pack`; start it again after a change
+
+curl 127.0.0.1:8787/
+curl -N 127.0.0.1:8787/countdown
+curl 127.0.0.1:8787/quotes -H 'X-API-Key: dev-key' -H 'Content-Type: application/json' \
+  -d '{"lines":[{"item":"tea","count":2}]}'
+```
+
+`npx wrangler secret put API_KEY` and `npx wrangler deploy` put it on your account.
+
+| File | Shows |
+|---|---|
+| `main.go` | a setting read with `workers.Env`, a router without a server, `workers.Serve` |
+| `routes.go` | the routes, which are those of any goichi app: `Bind`, `KeyAuth`, events with `SSE` |
+| `routes_test.go` | the same routes tested with `app.Test`, without wrangler |
+| `pack/main.go` | the build: the program, `worker.mjs` and the `wasm_exec.js` of your Go version |
+
+Every request starts the program anew, so nothing in memory lasts and a rate limit or a
+session needs a store outside. The program is about 2.6 MB gzipped; the free plan takes 3.
 
 ## MCP
 
