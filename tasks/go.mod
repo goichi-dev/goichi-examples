@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/goichi-dev/goichi v0.27.2
-	github.com/goichi-dev/goichi-orm v0.7.0
+	github.com/goichi-dev/goichi-orm v0.8.0
 	modernc.org/sqlite v1.64.0
 )
 
