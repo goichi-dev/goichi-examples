@@ -32,6 +32,14 @@ updates:
     commit-message:
       prefix: Update
 
+  - package-ecosystem: gomod
+    directory: /worker-d1
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: Update
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
