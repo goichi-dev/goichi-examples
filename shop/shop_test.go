@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -22,15 +21,16 @@ func TestShop(t *testing.T) {
 	if dsn == "" {
 		t.Skip("SHOP_TEST_DATABASE_URL is not set")
 	}
-	db, err := sql.Open("pgx", dsn)
+	ctx := context.Background()
+	db, err := open(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if _, err := db.Exec("DROP TABLE IF EXISTS order_items, orders, products, members, goichi_orm_migrations"); err != nil {
+	if _, err := db.Exec(ctx, "DROP TABLE IF EXISTS order_items, orders, products, members, goichi_orm_migrations"); err != nil {
 		t.Fatal(err)
 	}
-	app, err := newApp(context.Background(), db)
+	app, err := newApp(ctx, db)
 	if err != nil {
 		t.Fatal(err)
 	}

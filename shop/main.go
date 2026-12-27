@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"embed"
 	"io/fs"
 	"log"
@@ -24,15 +23,14 @@ func main() {
 	if dsn == "" {
 		log.Fatal("set DATABASE_URL, such as postgres://postgres:dev@127.0.0.1:5432/postgres?sslmode=disable")
 	}
-	db, err := sql.Open("pgx", dsn)
+	ctx := context.Background()
+	db, err := open(ctx, dsn)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
-	db.SetMaxOpenConns(20)
-	db.SetConnMaxIdleTime(5 * time.Minute)
 
-	app, err := newApp(context.Background(), db)
+	app, err := newApp(ctx, db)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -46,9 +44,16 @@ func main() {
 	}
 }
 
-// newApp brings the database up to date and returns the app that serves it.
-func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
-	db := orm.New(sqlDB, orm.Postgres,
+func open(ctx context.Context, dsn string) (*orm.DB, error) {
+	return orm.Open(
+		ctx,
+		"pgx",
+		dsn,
+		orm.Postgres,
+		orm.Pool(orm.PoolConfig{
+			MaxOpen:     20,
+			MaxIdleTime: 5 * time.Minute,
+		}),
 		orm.OnQuery(func(q orm.Query) {
 			if q.Duration > 200*time.Millisecond {
 				log.Printf("slow query, %s: %s", q.Duration, q.SQL)
@@ -56,8 +61,12 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 		}),
 		orm.OnRepeat(10, func(r orm.Repeat) {
 			log.Printf("ran %d times in one request: %s", r.Count, r.SQL)
-		}))
+		}),
+	)
+}
 
+// newApp brings the database up to date and returns the app that serves it.
+func newApp(ctx context.Context, db *orm.DB) (*goichi.App, error) {
 	migrations, err := fs.Sub(files, "migrations")
 	if err != nil {
 		return nil, err
@@ -77,7 +86,7 @@ func newApp(ctx context.Context, sqlDB *sql.DB) (*goichi.App, error) {
 	app.Use(middleware.Logger())
 	app.Use(middleware.Recover())
 
-	s := &shop{db: db, reports: orm.New(sqlDB, orm.Postgres, orm.ReadOnly())}
+	s := &shop{db: db, reports: orm.New(db.Querier(), orm.Postgres, orm.ReadOnly())}
 	app.GET("/products", s.listProducts, dbErrors)
 
 	// Two demo users; a real app checks a JWT or a session here.
