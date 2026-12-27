@@ -1,0 +1,6 @@
+name = "goichi-prices"
+main = "build/worker.mjs"
+compatibility_date = "2026-09-01"
+
+[build]
+command = "go run ./pack"
