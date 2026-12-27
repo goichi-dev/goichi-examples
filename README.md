@@ -23,6 +23,7 @@ goichi-examples/
 ├── shop/         a REST API on Postgres with goichi-orm (its own module)
 ├── tasks/        a to-do API on SQLite with goichi-orm, no server needed (its own module)
 ├── worker/       a small API as a Cloudflare Worker (its own module)
+├── worker-d1/    a Worker with a database: stock and orders on Cloudflare D1 (its own module)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
@@ -68,7 +69,8 @@ go run ./full
 
 `shop` needs a database: see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm).
 `tasks` is a module of its own and needs none: `cd tasks && go run .`.
-`worker` runs in wrangler: see [Worker: goichi on Cloudflare](#worker-goichi-on-cloudflare).
+`worker` and `worker-d1` run in wrangler: see [Worker: goichi on Cloudflare](#worker-goichi-on-cloudflare)
+and [Worker with D1](#worker-with-d1-goichi-orm-on-cloudflare).
 
 Every example listens on `127.0.0.1:8080`, so run one at a time.
 
@@ -250,6 +252,41 @@ curl 127.0.0.1:8787/quotes -H 'X-API-Key: dev-key' -H 'Content-Type: application
 Requests that overlap run in programs of their own, so nothing in memory is sure to last and
 a rate limit or a session needs a store outside. Starting a program took 12 to 42 ms of CPU on
 Cloudflare and an answer from one that runs already 1 to 3, where the free plan allows 10 per request. The program is about 2.6 MB gzipped; the free plan takes 3.
+
+## Worker with D1: goichi-orm on Cloudflare
+
+The `worker-d1` example keeps a stock and its orders in D1, the SQLite database of
+Cloudflare. An order takes the items off the shelf and is written, or neither happens, however many
+arrive at once. Nothing here needs an account: wrangler has a D1 of its own on your machine.
+
+```bash
+cd worker-d1
+echo 'API_KEY=dev-key' > .dev.vars
+npx wrangler d1 migrations apply DB --local
+npx wrangler dev
+
+api() { curl -H 'X-API-Key: dev-key' -H 'Content-Type: application/json' "$@"; }
+api 127.0.0.1:8787/items -d '{"code":"tea","name":"Tea","price":4000,"left":5}'
+api 127.0.0.1:8787/orders -d '{"item":"tea","count":3}'    # 201
+api 127.0.0.1:8787/orders -d '{"item":"tea","count":3}'    # 409, only 2 are left
+curl '127.0.0.1:8787/items?q=tea&sort=-price'
+api 127.0.0.1:8787/orders
+```
+
+To put it on your account: `npx wrangler d1 create goichi-stock`, write the id it prints into
+`wrangler.toml`, then `npx wrangler d1 migrations apply DB --remote`, `npx wrangler deploy` and
+`npx wrangler secret put API_KEY`. The Worker answers with an error until the key is set.
+
+| File | Shows |
+|---|---|
+| `main.go` | `orm.Open` on the binding `DB`, once for each program |
+| `routes.go` | a search with `From`, `Batch` and `MustChange` in place of a transaction, the errors of the database as 404 and 409 |
+| `migrations/` | the tables, as `orm.Draft` writes them from `models.go` |
+| `routes_test.go` | the API on a SQLite file that keeps to the rules of D1, without wrangler, and that no order oversells |
+| `d1.mjs`, `entry.mjs` | what the D1 driver needs before the program starts |
+
+The program is about 2.8 MB gzipped, so there is not much room for more libraries on the free plan. Reading 50 rows took
+3 to 10 ms of CPU on Cloudflare, and 16 to 79 where a program had to start first.
 
 ## MCP
 

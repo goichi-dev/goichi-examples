@@ -1,0 +1,12 @@
+name = "goichi-stock"
+main = "entry.mjs"
+compatibility_date = "2026-09-01"
+
+[build]
+command = "go run ./pack"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "goichi-stock"
+# wrangler d1 create goichi-stock prints yours
+database_id = "00000000-0000-0000-0000-000000000000"
