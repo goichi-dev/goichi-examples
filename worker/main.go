@@ -1,7 +1,7 @@
 //go:build js && wasm
 
-// A price API as a Cloudflare Worker. Each request runs main again, so keep it
-// short: read the settings, add the routes, serve.
+// A price API as a Cloudflare Worker. main runs once for each program and a
+// Worker starts many, so keep it short: read the settings, add the routes, serve.
 package main
 
 import "github.com/goichi-dev/goichi/workers"

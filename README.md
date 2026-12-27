@@ -247,8 +247,9 @@ curl 127.0.0.1:8787/quotes -H 'X-API-Key: dev-key' -H 'Content-Type: application
 | `routes_test.go` | the same routes tested with `app.Test`, without wrangler |
 | `pack/main.go` | the build: the program, `worker.mjs` and the `wasm_exec.js` of your Go version |
 
-Every request starts the program anew, so nothing in memory lasts and a rate limit or a
-session needs a store outside. The program is about 2.6 MB gzipped; the free plan takes 3.
+Requests that overlap run in programs of their own, so nothing in memory is sure to last and
+a rate limit or a session needs a store outside. Starting a program took 14 to 42 ms of CPU on
+Cloudflare, where the free plan allows 10 per request. The program is about 2.6 MB gzipped; the free plan takes 3.
 
 ## MCP
 

@@ -9,8 +9,8 @@ import (
 	"github.com/goichi-dev/goichi/middleware"
 )
 
-// The prices are part of the program: a Worker has no disk and forgets its
-// memory after each request.
+// The prices are part of the program: a Worker has no disk, and its memory
+// may be gone at the next request.
 var prices = map[string]int{"coffee": 55, "tea": 40, "cake": 85}
 
 type orderLine struct {
