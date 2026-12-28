@@ -229,6 +229,9 @@ The `worker` example is a price list and a quote behind an API key, compiled to
 WebAssembly and run as a Cloudflare Worker. It needs Node 22 or later for wrangler, and
 no account to try it: `wrangler dev` runs everything on your machine.
 
+Starting a Go program takes more CPU than the free plan of Cloudflare allows for a request. For a new Worker look at
+[goichi-rs](https://github.com/goichi-dev/goichi-rs/blob/master/docs/workers.md) first, which stays within it.
+
 ```bash
 cd worker
 echo 'API_KEY=dev-key' > .dev.vars
