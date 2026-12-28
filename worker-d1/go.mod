@@ -3,7 +3,7 @@ module github.com/goichi-dev/goichi-examples/worker-d1
 go 1.27.5
 
 require (
-	github.com/goichi-dev/goichi v0.28.1
+	github.com/goichi-dev/goichi v0.29.0
 	github.com/goichi-dev/goichi-orm v0.8.0
 	github.com/syumai/workers-go v0.36.0
 	modernc.org/sqlite v1.64.0

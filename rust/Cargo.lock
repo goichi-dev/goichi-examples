@@ -1255,9 +1255,9 @@ dependencies = [
 
 [[package]]
 name = "goichi"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1073f2897f6f9e60a9c15a5cbe7e26eda2f38f03281a9ea8efd7968b5d5d83c3"
+checksum = "b7b17a862fb4bcdc09ad908e584e7d3e2236bef0a1330481f8d9de661ed1b6bc"
 dependencies = [
  "async-graphql",
  "base64 0.23.1",
@@ -1266,6 +1266,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
+ "goichi-macros",
  "hmac",
  "http 1.6.0",
  "http-body 1.1.0",
@@ -1311,10 +1312,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "goichi-redis"
-version = "0.0.9"
+name = "goichi-macros"
+version = "0.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e91227b68efbfb4740f7f64f0bda1852be291bc09ab368785975feb6ad566e3"
+checksum = "7e5f4fa8f559d2c1bb84b83772438a4fb81091f1378cf4943f75abb5411a3e1e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "goichi-redis"
+version = "0.0.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "337cf11aa58de556da4274e89a1b14231333c4950ff990b44f11a45bb6c8a4ba"
 dependencies = [
  "bytes",
  "futures-util",
