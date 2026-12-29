@@ -10,7 +10,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-goichi = { version = "0.0.22", features = ["d1", "hub", "webpush"] }
+goichi = { version = "0.0.23", features = ["d1", "hub", "webpush"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 worker = { version = "0.10.0", features = ["http", "queue"] }
