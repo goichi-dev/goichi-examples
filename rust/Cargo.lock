@@ -1324,9 +1324,9 @@ dependencies = [
 
 [[package]]
 name = "goichi-redis"
-version = "0.0.14"
+version = "0.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "636573e8fd48e8c0ffdab375d8347efa674f96098da18b3a59a39c52dc632691"
+checksum = "5eedd58546ee20109b5ce78b2372e0339aa090b99c74ec6d77a7e729641c17a9"
 dependencies = [
  "bytes",
  "futures-util",
