@@ -66,6 +66,11 @@ desktop.ini
 
 # Rust build output
 /rust/target/
+/rust-worker/target/
+
+# wrangler
+.wrangler/
+.dev.vars
 
 # autotls account key and certificates
 /certs/

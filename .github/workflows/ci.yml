@@ -217,3 +217,41 @@ jobs:
 
       - name: build
         run: cargo build --all-targets --locked
+
+  rust-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rust-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust-worker
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      - name: no path or git dependency
+        run: "! grep -nE '(path|git)[[:space:]]*=' Cargo.toml"
+
+      - name: rustfmt
+        run: cargo fmt --check
+
+      - name: clippy
+        run: cargo clippy --target wasm32-unknown-unknown --locked -- -D warnings
+
+      - name: build within the 3 MB of the free plan
+        run: |
+          worker-build --version || cargo install worker-build --version 0.10.0 --locked
+          worker-build --release
+          size=$(gzip -9c build/index_bg.wasm | wc -c)
+          echo "$size bytes gzipped"
+          test "$size" -lt 3000000
