@@ -30,6 +30,8 @@ queue = "goichi-shop-news"
 
 [[queues.consumers]]
 queue = "goichi-shop-news"
+# a notification takes about 4 ms of CPU for each browser
+max_batch_size = 1
 max_retries = 3
 
 [[durable_objects.bindings]]
