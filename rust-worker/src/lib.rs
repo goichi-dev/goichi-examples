@@ -9,10 +9,8 @@ use std::sync::LazyLock;
 
 use goichi::App;
 use goichi::middleware::{Csrf, Logger};
-use goichi::workers::{self, RateLimiter, Worker};
-use worker::{
-    Env, HttpRequest, HttpResponse, MessageBatch, ScheduleContext, ScheduledEvent, event,
-};
+use goichi::workers::{self, RateLimiter, WebRequest, WebResponse, Worker};
+use worker::{Env, MessageBatch, ScheduleContext, ScheduledEvent, event};
 
 static APP: LazyLock<Worker> = LazyLock::new(|| {
     let mut app = App::new();
@@ -43,7 +41,7 @@ fn start() {
 }
 
 #[event(fetch)]
-async fn fetch(req: HttpRequest, env: Env, ctx: worker::Context) -> worker::Result<HttpResponse> {
+async fn fetch(req: WebRequest, env: Env, ctx: worker::Context) -> worker::Result<WebResponse> {
     APP.fetch(req, env, ctx).await
 }
 
