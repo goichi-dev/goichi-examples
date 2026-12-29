@@ -26,6 +26,7 @@ goichi-examples/
 ├── worker-d1/    a Worker with a database: stock and orders on Cloudflare D1 (its own module)
 ├── web/          a browser app: cookies, forms and uploads, SSE, metrics, CSRF
 ├── full/         every protocol above in one process
+├── rust-worker/  a small shop on Cloudflare in Rust: D1, R2, a queue, a live board and Web Push
 └── rust/         the same ideas in goichi-rs, the Rust framework (see [Rust](#rust))
 ```
 
@@ -70,7 +71,8 @@ go run ./full
 `shop` needs a database: see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm).
 `tasks` is a module of its own and needs none: `cd tasks && go run .`.
 `worker` and `worker-d1` run in wrangler: see [Worker: goichi on Cloudflare](#worker-goichi-on-cloudflare)
-and [Worker with D1](#worker-with-d1-goichi-orm-on-cloudflare).
+and [Worker with D1](#worker-with-d1-goichi-orm-on-cloudflare), and `rust-worker`, the one to start from:
+[Shop: goichi-rs on Cloudflare](#shop-goichi-rs-on-cloudflare).
 
 Every example listens on `127.0.0.1:8080`, so run one at a time.
 
@@ -222,6 +224,47 @@ api -X DELETE 127.0.0.1:8080/lists/home/done
 
 The data is in `tasks.db`; `DB_FILE` names another file. `q = q.Eq(...)` returns a new
 query, and `go tool ormvet ./...` finds the places where the result was not kept.
+
+## Shop: goichi-rs on Cloudflare
+
+The `rust-worker` example is a small shop that runs on Cloudflare alone. Visitors order, the staff see each order at once on
+a live board, and their browsers get a notification while the board is closed. It uses D1 for the orders, R2 for the photos,
+a Durable Object for the board, a queue for the notifications, a cron run that forgets old orders and rate limits. All of it
+runs on your machine too, without an account:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install worker-build --version 0.10.0 --locked
+cd rust-worker
+cat > .dev.vars <<END
+STAFF_KEY=dev-key
+JWT_SECRET=$(openssl rand -hex 32)
+VAPID_PRIVATE_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
+END
+npx wrangler d1 migrations apply DB --local
+npx wrangler dev
+```
+
+Open `http://localhost:8787/board`, sign in with `dev-key`, and order at `http://localhost:8787/` in another window. The button
+on the board turns on notifications, which come through the push service of your browser. A photo for a dish:
+
+```bash
+curl -c jar -X POST localhost:8787/api/login -H 'X-API-Key: dev-key'
+curl -b jar -X PUT localhost:8787/api/staff/dishes/padthai/photo -H 'Content-Type: image/jpeg' --data-binary @padthai.jpg
+```
+
+| File | Shows |
+|---|---|
+| `src/lib.rs` | the routes, and the events of a Worker: requests, queue and cron |
+| `src/shop.rs` | queries to D1, a photo from R2, an order that goes to the board and into the queue |
+| `src/staff.rs` | a login with a token in a cookie, the WebSocket of the board, an upload to R2 |
+| `src/push.rs` | Web Push from a queue, and subscriptions that have ended |
+| `public/` | the pages, plain HTML and JavaScript |
+
+To put it on your account: `npx wrangler d1 create goichi-shop` and write the id it prints into `wrangler.toml`,
+`npx wrangler r2 bucket create goichi-shop-photos`, `npx wrangler queues create goichi-shop-news`,
+`npx wrangler d1 migrations apply DB --remote`, `npx wrangler secret put` for each of the three keys with keys of its own, then
+`npx wrangler deploy`. The program is about 360 KB gzipped, where the free plan takes 3 MB.
 
 ## Worker: goichi on Cloudflare
 

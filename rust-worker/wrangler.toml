@@ -1,0 +1,54 @@
+name = "goichi-shop"
+main = "build/index.js"
+compatibility_date = "2026-09-01"
+
+[build]
+command = "worker-build --release"
+
+[vars]
+# where the push services can reach you
+CONTACT = "mailto:admin@example.com"
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/photos/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "goichi-shop"
+# wrangler d1 create goichi-shop prints yours
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "goichi-shop-photos"
+
+[[queues.producers]]
+binding = "NEWS"
+queue = "goichi-shop-news"
+
+[[queues.consumers]]
+queue = "goichi-shop-news"
+max_retries = 3
+
+[[durable_objects.bindings]]
+name = "BOARD"
+class_name = "GoichiHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GoichiHub"]
+
+[[ratelimits]]
+name = "ORDER_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+[triggers]
+crons = ["0 20 * * *"]
