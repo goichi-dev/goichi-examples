@@ -3,8 +3,8 @@ module github.com/goichi-dev/goichi-examples/shop
 go 1.27.5
 
 require (
-	github.com/goichi-dev/goichi v0.30.1
-	github.com/goichi-dev/goichi-orm v0.8.0
+	github.com/goichi-dev/goichi v0.30.2
+	github.com/goichi-dev/goichi-orm v0.8.1
 	github.com/jackc/pgx/v5 v5.13.0
 )
 

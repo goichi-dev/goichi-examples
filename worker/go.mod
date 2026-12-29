@@ -2,7 +2,7 @@ module github.com/goichi-dev/goichi-examples/worker
 
 go 1.27.5
 
-require github.com/goichi-dev/goichi v0.30.1
+require github.com/goichi-dev/goichi v0.30.2
 
 require (
 	github.com/goccy/go-json v0.12.0 // indirect
