@@ -1255,9 +1255,9 @@ dependencies = [
 
 [[package]]
 name = "goichi"
-version = "0.0.19"
+version = "0.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b7b17a862fb4bcdc09ad908e584e7d3e2236bef0a1330481f8d9de661ed1b6bc"
+checksum = "93d88ff3067351a854bdcb877187f5c77bcc7e6faba4530a1b5672add1c0aedc"
 dependencies = [
  "async-graphql",
  "base64 0.23.1",
@@ -1324,9 +1324,9 @@ dependencies = [
 
 [[package]]
 name = "goichi-redis"
-version = "0.0.10"
+version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "337cf11aa58de556da4274e89a1b14231333c4950ff990b44f11a45bb6c8a4ba"
+checksum = "1e5fea5e888baf8c4173753801d6db83129d9f52e3a05b80a1aca2066a82a63b"
 dependencies = [
  "bytes",
  "futures-util",
