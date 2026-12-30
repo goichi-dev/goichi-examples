@@ -20,6 +20,7 @@ goichi-examples/
 ├── autotls/      HTTPS with certificates from Let's Encrypt, renewed by themselves
 ├── pubsub/       chat rooms over SSE with pubsub, across instances with Redis
 ├── orders/       Idempotency-Key retries, a shared cache and signed webhooks
+├── requestlog/   a record of every request in MongoDB, with secrets masked
 ├── shop/         a REST API on Postgres with goichi-orm (its own module)
 ├── tasks/        a to-do API on SQLite with goichi-orm, no server needed (its own module)
 ├── worker/       a small API as a Cloudflare Worker (its own module)
@@ -64,10 +65,12 @@ go run ./mcp
 go run ./proxy
 go run ./pubsub
 go run ./orders
+go run ./requestlog
 go run ./web
 go run ./full
 ```
 
+`requestlog` needs a MongoDB: see [Request log: MongoDB](#request-log-mongodb).
 `shop` needs a database: see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm).
 `tasks` is a module of its own and needs none: `cd tasks && go run .`.
 `worker` and `worker-d1` run in wrangler: see [Worker: goichi on Cloudflare](#worker-goichi-on-cloudflare)
@@ -92,6 +95,7 @@ Every example listens on `127.0.0.1:8080`, so run one at a time.
 | `autotls` | `https://<your name>/` on `:443`, redirects on `:80` | see [HTTPS from Let's Encrypt](#https-from-lets-encrypt) |
 | `pubsub` | `/`, `/rooms/:room/events` (SSE), `POST /rooms/:room` | open `http://127.0.0.1:8080/` in two tabs; see [Pub/sub across instances](#pubsub-across-instances) |
 | `orders` | `GET /products` (cached), `POST /orders` (Idempotency-Key), `GET /orders/:id`, `POST /webhooks/payments` (signed) | see [Orders: retries, cache and webhooks](#orders-retries-cache-and-webhooks) |
+| `requestlog` | `POST /login`, `GET /calls` (the last records, `?path=`), `/readyz` | see [Request log: MongoDB](#request-log-mongodb) |
 | `shop` | `GET /products`, `/members` (search, sort, `POST`, `PATCH`, `DELETE`), `POST /orders`, `GET /members/:id/orders`, `/reports/sales`, `/reports/members` | see [Shop: Postgres with goichi-orm](#shop-postgres-with-goichi-orm) |
 | `tasks` | `/tasks` (search, sort, `POST`, `PATCH`, `DELETE`), `GET /tasks/next`, `GET /lists`, `POST /lists/:list/finish`, `DELETE /lists/:list/done` | see [Tasks: SQLite with goichi-orm](#tasks-sqlite-with-goichi-orm) |
 | `web` | `/`, `POST /login`, `/me`, `POST /logout`, `POST /upload`, `/files/:id`, `/events`, `/slow`, `/whoami`, `/metrics`, `/admin/stats`, `/debug/pprof/` | open `http://127.0.0.1:8080/` in a browser |
@@ -153,6 +157,23 @@ another request gets 422. An unsigned or changed webhook gets 401, and a
 delivery sent twice is processed once. With `REDIS_ADDR` set, the cache and the
 keys live in Redis, so instances started with different `ADDR` share them.
 `WEBHOOK_SECRET` replaces the development secret.
+
+## Request log: MongoDB
+
+The `requestlog` example keeps a record of every request in MongoDB 4.4 or later, behind the answers:
+
+```bash
+docker run --rm -p 127.0.0.1:27017:27017 mongo:8
+MONGO_URI=mongodb://127.0.0.1:27017 go run ./requestlog
+
+curl 127.0.0.1:8080/login -H 'Content-Type: application/json' -d '{"user":"ann","password":"hunter2"}'
+curl '127.0.0.1:8080/nothing?token=abc'
+curl 127.0.0.1:8080/calls          # a second later: the password and the token are "***"
+```
+
+Stop MongoDB and go on calling: the answers do not wait, and the records go in once it is back. `/calls` shows how many wait
+or were dropped in `stats`. MongoDB deletes records after a week (`KeepFor`). Bodies are personal data: leave `Bodies` off
+unless you need them. The Rust example `request_log` writes the same documents.
 
 ## Shop: Postgres with goichi-orm
 
@@ -510,6 +531,7 @@ cargo run --bin hello
 | `orders` | `/products` behind `Cache` (`X-Cache: HIT` for 10 s), `POST /orders` behind `Idempotency` (an `Idempotency-Key` is required; a retry gets the first answer) | `curl -i -X POST 127.0.0.1:8080/orders -H 'Idempotency-Key: k-1' -H 'content-type: application/json' -d '{"product":"tea","qty":2}'`, twice |
 | `session` | `POST /login`, `/me`, `POST /cart/:item`, `POST /logout`, state kept on the server in a `MemoryStore` session | `curl -c jar -X POST 127.0.0.1:8080/login -H 'content-type: application/json' -d '{"user":"ann"}'`, then `curl -b jar 127.0.0.1:8080/me` |
 | `redis` | the same shop on Redis through [`goichi-redis`](https://crates.io/crates/goichi-redis): `POST /login` and `/me` (sessions), `/products` (`Cache`), `POST /orders` (`Idempotency`), `/rooms/:room` (pub/sub), all behind one shared `RateLimit`. Run two with `PORT=8080` and `PORT=8081` against one Redis (`REDIS_URL`, default `redis://127.0.0.1:6379/`): a session, a cached answer, an order and a message made on one are seen on the other (send the same `Host` header, as a load balancer does) | `curl -c jar -X POST 127.0.0.1:8080/login -H 'content-type: application/json' -d '{"user":"ann"}'`, then `curl -b jar 127.0.0.1:8081/me` |
+| `request_log` | a record of every request in MongoDB 4.4 or later (`MONGO_URI`) through [`goichi-mongo`](https://crates.io/crates/goichi-mongo): `POST /login`, whose password is stored as `***`, and `/calls` (`?path=`) with the last records | `curl -X POST 127.0.0.1:8080/login -H 'content-type: application/json' -d '{"user":"ann","password":"hunter2"}'`, a second later `curl 127.0.0.1:8080/calls` |
 | `pubsub` | `/rooms/:room` streams a room's messages as server-sent events, `POST /rooms/:room` publishes one | `curl -N 127.0.0.1:8080/rooms/kitchen`, then `curl -X POST 127.0.0.1:8080/rooms/kitchen -d hello` |
 | `ws` | `/token`, WebSocket at `/echo` | get a token, then connect to `ws://127.0.0.1:8080/echo` |
 | `graphql` | `/graphql` | `curl -X POST 127.0.0.1:8080/graphql -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"query":"{ hello(name: \"ann\") }"}'` |
