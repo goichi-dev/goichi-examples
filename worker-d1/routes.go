@@ -49,10 +49,7 @@ func dbErrors(next goichi.Handler) goichi.Handler {
 
 // items searches: GET /items?q=tea&sort=-price&page=2
 func (s *stock) items(c goichi.Context) error {
-	q := s.db.From[Item]()
-	if text := c.Query("q"); text != "" {
-		q = q.Contains("name", text)
-	}
+	q := s.db.From[Item]().Search(c.Query("q"), "code", "name")
 	page := min(max(c.QueryInt("page", 1), 1), 1000)
 	rows, total, err := q.SortBy(c.Query("sort"), "code", "name", "price").Page(c.Context(), page, perPage)
 	if err != nil {

@@ -209,7 +209,7 @@ api '127.0.0.1:8080/reports/members?orders=2'               # who spent the most
 |---|---|
 | `main.go` | migrations from `embed.FS` and a check of the structs against the tables at startup, slow queries and queries in a loop in the log |
 | `models.go` | `orm.Model`, a version column, an index on `LOWER(email)`, a plain index, a field kept as JSON |
-| `handlers.go` | search, sort and pages from a request with `db.From`, who changed a row, database errors as 400, 404 and 409 in one place, rows locked with `ForUpdate` before the stock is taken, a transaction that is run again after a deadlock, orders and their items in two queries, `orm.Expr` to add to the stock in SQL, totals per member with `GroupBy`, `Having` and `Into`, a report with a `JOIN` written in SQL and read into maps, both through a handle made with `orm.ReadOnly()` |
+| `handlers.go` | search, sort and pages from a request with `db.From`, who changed a row, database errors as 400, 404 and 409 in one place, rows locked with `ForUpdate` before the stock is taken, a transaction that is run again after a deadlock, orders and their items in two queries, `orm.Expr` to add to the stock in SQL, totals per member with `GroupBy`, `Having` and `Select`, a report with a `JOIN` written in SQL and read into maps, both through a handle made with `orm.ReadOnly()` |
 | `shop_test.go` | the API tested against a real database with `app.Test` |
 
 The user and password are for the demo. The test drops the example's tables, so
