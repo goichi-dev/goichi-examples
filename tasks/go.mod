@@ -3,7 +3,7 @@ module github.com/goichi-dev/goichi-examples/tasks
 go 1.27.5
 
 require (
-	github.com/goichi-dev/goichi v0.31.0
+	github.com/goichi-dev/goichi v0.31.1
 	github.com/goichi-dev/goichi-orm v0.9.0
 	modernc.org/sqlite v1.64.0
 )
