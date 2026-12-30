@@ -245,7 +245,7 @@ func (s *shop) bestMembers(c goichi.Context) error {
 	totals, err := s.reports.From[Order]().
 		GroupBy("member_id").Having("COUNT(*) >= ?", c.QueryInt("orders", 1)).
 		OrderBy("spent DESC").Limit(10).
-		Into[memberTotal](c.Context(), "COUNT(*) AS orders, SUM(total) AS spent, MAX(created_at)::date AS last")
+		Select[memberTotal](c.Context(), "COUNT(*) AS orders, SUM(total) AS spent, MAX(created_at)::date AS last")
 	if err != nil {
 		return err
 	}

@@ -165,7 +165,7 @@ type listTotal struct {
 // lists counts the tasks of every list, and gives the day the first open one is due.
 func (t *tasks) lists(c goichi.Context) error {
 	totals, err := t.db.From[Task]().GroupBy("list").OrderBy("open DESC, list").
-		Into[listTotal](c.Context(), `COUNT(CASE WHEN done THEN NULL ELSE 1 END) AS open,
+		Select[listTotal](c.Context(), `COUNT(CASE WHEN done THEN NULL ELSE 1 END) AS open,
 			COUNT(CASE WHEN done THEN 1 END) AS done, MIN(CASE WHEN done THEN NULL ELSE due_on END) AS due_on`)
 	if err != nil {
 		return err
