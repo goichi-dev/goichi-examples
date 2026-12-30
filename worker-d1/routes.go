@@ -78,7 +78,7 @@ func (s *stock) orders(c goichi.Context) error {
 }
 
 // order takes the items off the shelf and writes the order, or neither. D1 has
-// no transactions: Batch sends the two statements together, and MustChange undoes
+// no transactions: Batch sends the two statements together, and RequireChange undoes
 // both when nothing matched because too few were left.
 func (s *stock) order(c goichi.Context) error {
 	var req newOrder
@@ -92,7 +92,7 @@ func (s *stock) order(c goichi.Context) error {
 	}
 	order := Order{Item: item.Code, Count: req.Count, Total: item.Price * req.Count}
 	err = s.db.Batch(ctx, func(b *orm.DB) error {
-		_, err := b.MustChange().From[Item]().Eq("code", item.Code).Gte("left", req.Count).
+		_, err := b.RequireChange().From[Item]().Eq("code", item.Code).Gte("left", req.Count).
 			Update(ctx, map[string]any{"left": orm.Expr("`left` - ?", req.Count)})
 		if err != nil {
 			return err

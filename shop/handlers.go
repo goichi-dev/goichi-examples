@@ -106,7 +106,7 @@ func id(c goichi.Context) int64 {
 func (s *shop) listMembers(c goichi.Context) error {
 	q := s.db.From[Member]()
 	if name := c.Query("name"); name != "" {
-		q = q.StartsWithFold("name", name)
+		q = q.StartsWithIgnoreCase("name", name)
 	}
 	if email := c.Query("email"); email != "" {
 		q = q.Where("LOWER(email) = LOWER(?)", email)

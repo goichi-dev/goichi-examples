@@ -347,7 +347,7 @@ To put it on your account: `npx wrangler d1 create goichi-stock`, write the id i
 | File | Shows |
 |---|---|
 | `main.go` | `orm.Open` on the binding `DB`, once for each program |
-| `routes.go` | a search with `From`, `Batch` and `MustChange` in place of a transaction, the errors of the database as 404 and 409 |
+| `routes.go` | a search with `From`, `Batch` and `RequireChange` in place of a transaction, the errors of the database as 404 and 409 |
 | `migrations/` | the tables, as `orm.Draft` writes them from `models.go` |
 | `routes_test.go` | the API on a SQLite file that keeps to the rules of D1, without wrangler, and that no order oversells |
 | `d1.mjs`, `entry.mjs` | what the D1 driver needs before the program starts |
