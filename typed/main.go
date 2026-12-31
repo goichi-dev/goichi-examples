@@ -38,9 +38,9 @@ func (l *ListBooks) SetDefaults() {
 }
 
 type NewBook struct {
-	Title  string `json:"title" validate:"required,max=200" doc:"Title"`
-	Author string `json:"author" validate:"required,max=100" doc:"Author"`
-	Year   int    `json:"year" validate:"gte=1450,lte=2100" doc:"Year of publication"`
+	Title  string `json:"title" validate:"required,max=200" doc:"Title" example:"The Go Programming Language"`
+	Author string `json:"author" validate:"required,max=100" doc:"Author" example:"Donovan"`
+	Year   int    `json:"year" validate:"gte=1450,lte=2100" doc:"Year of publication" example:"2015"`
 }
 
 type UpdateBook struct {

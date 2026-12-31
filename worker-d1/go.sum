@@ -2,10 +2,10 @@ github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/goccy/go-json v0.12.0 h1:pD+oWouAiz4yruwXIt/iT+lOMeyhr1aTtxzaMP/RgVI=
 github.com/goccy/go-json v0.12.0/go.mod h1:3NdmfEkZlB7YI5UFw/qdFKq8XN1aiWR0YyRPWZNQltY=
-github.com/goichi-dev/goichi v0.32.0 h1:I0AGxFMQ9p13Cd6MAqy5U4r7WBLaKAX3r4DyNl33mgs=
-github.com/goichi-dev/goichi v0.32.0/go.mod h1:WhTDlFC9vFUG6fOYNSvcPFBWwv5M24yy2YOaOoiRv/g=
-github.com/goichi-dev/goichi-orm v0.15.0 h1:BRmL7L7/S9DT7VTOBuXN+pY6a9QXnPbLfRpFeGwxBjg=
-github.com/goichi-dev/goichi-orm v0.15.0/go.mod h1:Ntzi2KiEzfCqRw1l0Tz0IgTd2Ymd+xu+43cU24tnJkU=
+github.com/goichi-dev/goichi v0.33.0 h1:+sRQGxHoB+5PL3pjgVbgm+pdv9ixmwSI6uXqNLQyi30=
+github.com/goichi-dev/goichi v0.33.0/go.mod h1:WhTDlFC9vFUG6fOYNSvcPFBWwv5M24yy2YOaOoiRv/g=
+github.com/goichi-dev/goichi-orm v0.16.0 h1:7Nq65PuuCphK62GDMSAcqlhtXElEBrQLfYJxQGjIk6Y=
+github.com/goichi-dev/goichi-orm v0.16.0/go.mod h1:Ntzi2KiEzfCqRw1l0Tz0IgTd2Ymd+xu+43cU24tnJkU=
 github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
 github.com/golang-jwt/jwt/v5 v5.4.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50 h1:PlNWJRxu5APSV0pWqfIsZ0qt9OOGHSWfZQ4zvx+WgWs=
