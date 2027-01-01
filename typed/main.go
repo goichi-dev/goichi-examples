@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"slices"
 	"strconv"
@@ -54,6 +55,10 @@ type Page struct {
 	Total int    `json:"total"`
 }
 
+type Problem struct {
+	Error string `json:"error" doc:"What went wrong"`
+}
+
 var (
 	mu    sync.RWMutex
 	next  = 3
@@ -77,11 +82,19 @@ func main() {
 	app.Use(middleware.RequestID())
 
 	goichi.Get(app, "/books", listBooks).Summary("List books").Tags("Books")
-	goichi.Get(app, "/books/:id", getBook).Summary("Read a book").Tags("Books")
+	goichi.Get(app, "/books/:id", getBook).Summary("Read a book").Tags("Books").
+		ResponseAt(404, Problem{})
+	goichi.Get(app, "/books/:id/citation", citeBook).Summary("Cite a book in BibTeX").Tags("Books").
+		ResponseContentType("application/x-bibtex").
+		ResponseAt(404, Problem{})
 	goichi.Get(app, "/authors/*", booksByAuthor).Summary("Books by an author").Tags("Books")
-	goichi.Post(app, "/books", createBook).Summary("Add a book").Tags("Books")
-	goichi.Patch(app, "/books/:id", updateBook).Summary("Change a book").Tags("Books")
-	goichi.Delete(app, "/books/:id", deleteBook).Summary("Remove a book").Tags("Books")
+	goichi.Post(app, "/books", createBook).Summary("Add a book").Tags("Books").
+		ResponseAt(200, Book{}).
+		ResponseAt(201, Book{})
+	goichi.Patch(app, "/books/:id", updateBook).Summary("Change a book").Tags("Books").
+		ResponseAt(404, Problem{})
+	goichi.Delete(app, "/books/:id", deleteBook).Summary("Remove a book").Tags("Books").
+		ResponseAt(404, Problem{})
 
 	log.Println("typed example on http://127.0.0.1:8080, docs at /docs")
 	if err := app.Listen("127.0.0.1:8080"); err != nil {
@@ -118,6 +131,14 @@ func getBook(c goichi.Context, in BookID) (Book, error) {
 		return Book{}, notFound(in.ID)
 	}
 	return b, nil
+}
+
+func citeBook(c goichi.Context, in BookID) (string, error) {
+	b, err := getBook(c, in)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("@book{book%d,\n  title = {%s},\n  author = {%s},\n  year = {%d}\n}\n", b.ID, b.Title, b.Author, b.Year), nil
 }
 
 func createBook(c goichi.Context, in NewBook) (goichi.Reply[Book], error) {
