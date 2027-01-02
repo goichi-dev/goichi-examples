@@ -51,7 +51,8 @@ async fn main() -> std::io::Result<()> {
     app.docs(
         Docs::new("Users API")
             .description("An example of generated docs.")
-            .bearer_auth(),
+            .bearer_auth()
+            .swagger_path("/swagger"),
     );
 
     let mut users = app.group("/users");

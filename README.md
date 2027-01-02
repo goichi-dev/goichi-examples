@@ -525,7 +525,7 @@ cargo run --bin hello
 | `hello` | `/hello/:name`, `POST /users`, `/files/*path`, `/boom` | `curl 127.0.0.1:8080/hello/world` |
 | `middleware` | `/api/me`, `/api/health`, `/api/v2/me` | `curl 127.0.0.1:8080/api/health` |
 | `auth` | `POST /login`, `/me` (JWT) | `curl -X POST 127.0.0.1:8080/login -H 'content-type: application/json' -d '{"user":"ann"}'` |
-| `docs` | `/users/:id`, `POST /users`, `/health`, OpenAPI at `/docs` | open `http://127.0.0.1:8080/docs` |
+| `docs` | `/users/:id`, `POST /users`, `/health`, OpenAPI at `/docs` (Scalar) and `/swagger` (Swagger UI) | open `http://127.0.0.1:8080/docs` |
 | `web` | cookies (`POST /login`, `/me`, `POST /logout`), files (`/static/*path`, `/download`), uploads (`POST /upload`, `/uploads/:name`), redirects (`/continue?next=`, `/docs`), server-sent events (`/events`, page at `/`), behind `RateLimit`, `Timeout` and `Compress` | `curl -F title=notes -F file=@Cargo.toml 127.0.0.1:8080/upload` |
 | `httpclient` | `/fetch?url=` calls a URL the user supplied (private and reserved addresses refused), `/zen` calls `https://api.github.com/zen` | `curl '127.0.0.1:8080/fetch?url=https://api.github.com/zen'`, then `url=http://169.254.169.254/` for a `403` |
 | `orders` | `/products` behind `Cache` (`X-Cache: HIT` for 10 s), `POST /orders` behind `Idempotency` (an `Idempotency-Key` is required; a retry gets the first answer) | `curl -i -X POST 127.0.0.1:8080/orders -H 'Idempotency-Key: k-1' -H 'content-type: application/json' -d '{"product":"tea","qty":2}'`, twice |
