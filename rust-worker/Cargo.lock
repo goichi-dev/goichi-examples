@@ -469,9 +469,9 @@ dependencies = [
 
 [[package]]
 name = "goichi"
-version = "0.0.25"
+version = "0.0.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ff4c3dedf4542ddeef44d6273acf9c9d04579cfe7a291ef8cc510af7e9c2cb0"
+checksum = "63e5541dac8bdd305e91a9ad045982d570886a194d45ebd5aed8e81b048a3833"
 dependencies = [
  "aes-gcm",
  "base64",
